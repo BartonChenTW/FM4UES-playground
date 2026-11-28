@@ -9,7 +9,7 @@
    - Swiss hourly load (2016–2020) and Open-Meteo weather.
    - Simple baselines vs. **Chronos-Bolt** and **Chronos-2** (with and without weather).
    - Full-year 2019 metrics, `fp32` vs. `bf16` vs. `fp16` precision trade-off, and NVML/CodeCarbon energy summary.
-2. **[`02_tsfm_benchmark_energy.ipynb`](02_tsfm_benchmark_energy.ipynb)** — multi-architecture energy benchmark (install `pip install -r requirements-extras/tsfm.txt`):
+2. **[`02_tsfm_benchmark_energy.ipynb`](02_tsfm_benchmark_energy.ipynb)** — multi-architecture energy benchmark (first install the extras in [`requirements-extras/tsfm.txt`](../requirements-extras/tsfm.txt): `pip install -r requirements-extras/tsfm.txt` from the repository root):
    - Contrasts **Swiss electricity load** against **German solar PV generation** (`DE_solar_generation_actual`, zero at night and irradiance-driven).
    - Compares **Last week**, trained **Ridge** and **LightGBM** (+ weather & lags), **Chronos-Bolt**, **Chronos-2**, Google **TimesFM 2.5 (200M)**, and NX-AI **TiRex (35M xLSTM)**.
    - Reports Peak-5% / Daytime MAE, Ramp MAE, 80% coverage, Winkler score, 3-quantile CRPS, stylized hourly imbalance cost, peak VRAM, and GPU Joules.
@@ -33,7 +33,7 @@ Both are downloaded automatically on the first run into `data/cache/`.
 | Chronos-2 | 247.3 | 3.9 | 185.7 | 125.7 | 77.4 | 1,157.8 |
 | **Chronos-2 + weather** | **242.0** | **3.8** | **170.5** | 126.7 | 76.6 | **1,147.7** |
 
-Adding weather reduces overall MAPE only slightly (3.9% → 3.8%), but cuts **Peak-5% MAE** from 185.7 MW to 170.5 MW during the highest-demand hours. Note that future weather is *measured* weather (a perfect forecast), so the weather gain is an upper bound.
+Adding weather reduces overall MAPE only slightly (3.9% → 3.8%), but cuts **Peak-5% MAE** from 185.7 MW to 170.5 MW during the highest-demand hours (univariate Chronos-Bolt already reaches 171.9 MW). Note that future weather is *measured* weather (a perfect forecast), so the weather gain is an upper bound.
 
 ## Model cards & precision trade-off
 
@@ -42,15 +42,15 @@ Adding weather reduces overall MAPE only slightly (3.9% → 3.8%), but cuts **Pe
 | Chronos-Bolt (base) | 205.3 | `float32` | 821.2 | 4.92 | `GPU <= 8 GB` | Apache-2.0 | Context <= 2,048 steps, univariate only |
 | Chronos-2 | 119.5 | `float32` | 477.9 | 2.31 | `GPU <= 4 GB` | Apache-2.0 | Supports past & known-future covariates |
 
-Running **Chronos-Bolt (base)** across all 365 days in half precision on an NVIDIA Quadro RTX 6000 (Turing SM 7.5):
+Running **Chronos-Bolt (base)** across all 365 days in full and half precision on an NVIDIA Quadro RTX 6000 (Turing SM 7.5):
 
 | Precision | MAE (MW) | MAPE (%) | Peak VRAM (GB) | Time (s) | Avg Power (W) | GPU Energy (J) | mJ / day |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `fp32` | 254.5 | 4.00 | 4.92 | 1.07 | 183.9 | 197.6 | 541.4 |
 | `bf16` | 254.4 | 4.00 | 2.76 | 1.85 | 178.2 | 329.7 | 903.3 |
-| **`fp16`** | **254.5** | **4.00** | **2.59** | **0.87** | **89.9** | **80.3** | **219.9** |
+| **`fp16`** | **254.5** | **4.00** | **2.59** | **0.86** | **89.9** | **80.3** | **219.9** |
 
-`fp16` cuts peak VRAM nearly in half and uses **2.5× less GPU energy** than `fp32` with identical forecast accuracy. `bf16` is slower and consumes more energy here because Turing (SM 7.5) emulates `bfloat16`, whereas Ampere and newer GPUs (SM 8.0+) accelerate `bf16` natively.
+`fp16` cuts peak VRAM nearly in half and uses **2.5× less GPU energy** than `fp32` with identical forecast accuracy. `bf16` is slower and consumes more energy here because Turing (SM 7.5) emulates `bfloat16`, whereas Ampere and newer GPUs (SM 8.0+) accelerate `bf16` natively, so there expect `bf16` to run about as fast as `fp16`.
 
 ## Measured runtime & energy
 
@@ -60,7 +60,7 @@ Measured on 2026-11-19 on a Windows Server 2022 workstation: NVIDIA Quadro RTX 6
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | 1–3. Load data & baselines | 0.1 | 0.00 | 40.6 | 3.5 | 0.9 |
 | 4. Load Chronos-Bolt | 2.2 | 0.82 | 52.4 | 113.0 | – |
-| 5. Chronos-Bolt: forecast 365 days (`fp32`) | 1.4 | 4.92 | 157.4 | 214.4 | 587.3 |
+| 5. Chronos-Bolt: forecast 365 days (`fp32`) | 1.4 | 4.92 | 157.4 | 214.3 | 587.3 |
 | 6. Load Chronos-2 | 1.4 | 0.49 | 74.6 | 105.4 | – |
 | 7. Chronos-2 (demand only): 365 days | 2.1 | 2.29 | 161.5 | 344.3 | 943.4 |
 | 8. Chronos-2 + weather: 365 days | 5.3 | 2.31 | 220.6 | 1,172.1 | 3,211.2 |
@@ -87,4 +87,4 @@ Structured machine-readable metrics and step logs are saved to [`benchmarks/resu
 | Chronos-2 (univariate) | 247.3 | 159.6 | 1,085.0 | 22.7 | 2.29 | 356.6 |
 | **Chronos-2 + weather** | **242.0** | **157.2** | **545.5** | **11.4** | **2.31** | **1,150.7** |
 
-Zero-shot univariate FMs beat LightGBM on smooth national load, but on irradiance-driven **Solar PV** both **LightGBM** and linear **Ridge** (+ weather & lags) outperform every univariate FM by 26–48%, while **Chronos-2 + weather** cuts error in half (`545.5 MW`). Full benchmark run: `2.618 Wh` NVML GPU (`9,425 J`, `156.6 s`) / `13.814 Wh` CodeCarbon offline (`163.4 s`).
+Zero-shot univariate FMs beat LightGBM on smooth national load (yearly MAE), but on irradiance-driven **Solar PV** both **LightGBM** and linear **Ridge** (+ weather & lags) outperform every univariate FM by 26–48%, while **Chronos-2 + weather** cuts error in half (`545.5 MW`). Weather-aware models receive *measured* weather (a perfect forecast), so their gains are an upper bound, and the 2019 test year predates the FMs' pretraining cut-off, so zero-shot scores may be optimistic. Full benchmark run: `2.618 Wh` NVML GPU (`9,425 J`, `156.6 s`) / `13.814 Wh` CodeCarbon offline (`163.4 s`).

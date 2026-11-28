@@ -46,8 +46,8 @@
     <b>IEEE 30-bus</b> and <b>IEEE 118-bus</b> test contingencies across both AC Power Flow (PF) and AC Optimal Power Flow (AC-OPF).
   </p>
   <div class="actions">
-    <a class="btn primary" href="https://github.com/BartonChenTW/FM4UES-playground/blob/module1-local-gpu/module4_grid/01_gridfm_genco.ipynb">Open 01_gridfm_genco.ipynb</a>
-    <a class="btn" href="../module4_grid/README.md">Module 4 README</a>
+    <a class="btn primary" href="https://github.com/BartonChenTW/FM4UES-playground/blob/main/module4_grid/01_gridfm_genco.ipynb">Open 01_gridfm_genco.ipynb</a>
+    <a class="btn" href="https://github.com/BartonChenTW/FM4UES-playground/blob/main/module4_grid/README.md">Module 4 README</a>
   </div>
 </div>
 
@@ -99,7 +99,7 @@
 <section id="feasibility">
   <h2>3 · Physics residuals &amp; hard vs. soft OPF bounds</h2>
   <p>
-    Before trusting any physics metric, we verified unit and transform alignment directly on ground-truth AC solutions: mean nodal active power mismatch is ≤ 0.0027 MW max across all four cases. Evaluating GENCO predictions reveals a clear structural distinction between <b>architecturally bounded</b> quantities and <b>soft learned</b> physics:
+    Before trusting any physics metric, we verified unit and transform alignment directly on ground-truth AC solutions: the worst-case nodal active-power mismatch is ≤ 0.0027 MW across all four cases. Evaluating GENCO predictions reveals a clear structural distinction between <b>architecturally bounded</b> quantities and <b>soft learned</b> physics:
   </p>
   <div class="table-wrap"><table>
     <tr><th>Benchmark</th><th class="num">Mean |ΔP| (MW)</th><th class="num">P95 |ΔP| (MW)</th><th class="num">Max |ΔP| (MW)</th><th class="num">Mean |ΔQ| (Mvar)</th><th class="num">N-1 |ΔP| (MW)</th><th class="num">Multi N-k |ΔP| (MW)</th><th class="num">Vm / Pg / θ Viol (%)</th><th class="num">Qg / Thermal Viol (%)</th></tr>
@@ -110,11 +110,11 @@
   </table></div>
   <div class="pitfall">
     <strong>Fast ≠ certified feasible</strong>
-    In OPF, <code>bound_with_sigmoid</code> enforces voltage (<code>Vm</code>) and active generator (<code>Pg</code>) box limits by construction (0.00% violations, compared with 0.00% across all five checks on AC-OPF ground truth). However, reactive limits (<code>Qg</code>: 0.07–0.20%), line thermal ratings (<code>rate_a</code>: 0.55–0.84%), and Kirchhoff balance remain soft: on IEEE 118-bus OPF, average |ΔP| rises to 1.47 MW and worst-case single-bus mismatch hits <b>204.9 MW</b> under heavy multi-line outages. Always keep an AC solver or feasibility verifier in the loop before committing switching or dispatch decisions.
+    In OPF, <code>bound_with_sigmoid</code> enforces voltage (<code>Vm</code>) and active generator (<code>Pg</code>) box limits by construction (0.00% violations, compared with 0.00% across all five checks on AC-OPF ground truth); branch angle-difference limits are not architecturally bounded but also showed 0.00% violations here. However, reactive limits (<code>Qg</code>: 0.07–0.20%), line thermal ratings (<code>rate_a</code>: 0.55–0.84%), and Kirchhoff balance remain soft: on IEEE 118-bus OPF, average |ΔP| rises to 1.47 MW and worst-case single-bus mismatch hits <b>204.9 MW</b>. Always keep an AC solver or feasibility verifier in the loop before committing switching or dispatch decisions.
   </div>
   <figure>
     <div class="frame"><img src="assets/img/m4_genco_results.png" alt="Four-panel GENCO benchmark chart: A) log-scale solve latency vs classical AC and DC solvers, B) nodal |ΔP| mismatch by line outage, C) 118-bus OPF predicted vs AC ground-truth dispatch cost, D) phase angle MAE vs linear DC approximation." loading="lazy"></div>
-    <figcaption>Summary across all 4 (task, grid) benchmarks: GENCO shines when batched on nonconvex 118-bus AC-OPF (47.6× speedup vs. classical AC, 1.54% cost gap vs. DC-OPF's 4.81%), whereas classical CPU Newton-Raphson remains faster for single-scenario 30-bus Power Flow.</figcaption>
+    <figcaption>Summary across all 4 (task, grid) benchmarks: GENCO shines when batched on nonconvex 118-bus AC-OPF (47.6× speedup vs. classical AC, 1.54% cost gap vs. DC-OPF's 4.81%), whereas classical CPU Newton-Raphson remains faster for 30-bus Power Flow, even against batch=32 (0.4×).</figcaption>
   </figure>
 </section>
 
@@ -131,6 +131,9 @@
     <tr><td>OPF · IEEE 118-bus</td><td class="num">161.76</td><td class="num">42.44</td><td class="num">70.98</td><td class="num">3.400</td><td class="num"><b>47.6×</b></td><td class="num">0.270</td><td class="num">107.6</td><td class="num">366.86</td></tr>
   </table></div>
   <p>
+    <b>Caveat:</b> classical AC/DC times are the per-scenario runtimes stored in <code>runtime_data.parquet</code> by <code>gridfm-datakit</code> (dataset authors' hardware; solutions feasible to solver tolerance), whereas GENCO times are measured on this workstation's GPU and exclude graph construction and the AC feasibility check still required afterwards, so treat the speedups as indicative rather than like-for-like.
+  </p>
+  <p>
     Batching 32 contingency scenarios cuts GPU energy per solve nearly 10× (from <b>3.16–3.39 J/solve</b> at <code>batch=1</code> down to <b>0.36–0.37 J/solve</b> at <code>batch=32</code> on 118-bus). End-to-end, executing all four benchmarks in the cached notebook consumed <b>0.783 Wh</b> of measured GPU electricity (80.1 s profiled, NVML 50 ms) or <b>3.868 Wh</b> whole-notebook system energy (117.6 s, CodeCarbon offline):
   </p>
   <div class="table-wrap"><table>
@@ -146,7 +149,7 @@
     <tr><th>Use case</th><th>Fit</th><th>Recommended workflow</th></tr>
     <tr><td><b>Single tiny PF solves (&lt;= 50 buses)</b></td><td>Not needed</td><td>Classical CPU Newton-Raphson solves in ~1 ms without GPU launch overhead or residual error.</td></tr>
     <tr><td><b>N-1 / N-k contingency screening (100+ scenarios)</b></td><td><b>Strong</b></td><td>Batch 32+ contingencies through GENCO OPF (~3.4 ms &amp; 0.37 J/solve on 118-bus) to rank critical outages before running exact AC-OPF on top candidates.</td></tr>
-    <tr><td><b>AC-OPF warm starting</b></td><td><b>Strong</b></td><td>Predict near-optimal <code>Vm, Va, Pg</code> inside hard box bounds (~1.5% cost gap) to initialize interior-point solvers (IPOPT / PandaPower) faster than flat-start or DC-OPF.</td></tr>
+    <tr><td><b>AC-OPF warm starting</b></td><td><b>Strong</b></td><td>Predict near-optimal <code>Vm, Va, Pg</code> (<code>Vm</code>/<code>Pg</code> inside hard box bounds, ~1.5% cost gap) as a starting point for interior-point AC-OPF solvers such as IPOPT; the warm-start speedup itself is not measured in this notebook.</td></tr>
     <tr><td><b>Zero-tolerance dispatch sign-off</b></td><td>Do not use alone</td><td>Soft power-balance residuals can spike (204.9 MW max observed on 118-bus); always certify final schedules with a full AC power-flow/OPF check.</td></tr>
   </table></div>
 </section>

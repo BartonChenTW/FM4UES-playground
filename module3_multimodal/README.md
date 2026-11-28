@@ -10,7 +10,7 @@
    - **Part C:** [BLIP base captioning](https://huggingface.co/Salesforce/blip-image-captioning-base) failure audit outside its everyday-photo domain.
 2. **[`02_geospatial_energy_fms.ipynb`](02_geospatial_energy_fms.ipynb)** — geospatial & EO backbones (install `pip install -r requirements-extras/multimodal.txt`):
    - Compares **CLIP ViT-B/32**, **SigLIP 2 Base** (`google/siglip2-base-patch16-224`), **RemoteCLIP ViT-B/32** (`chendelong/RemoteCLIP`), and **SatlasPretrain Swin-V2-Base** (`torchgeo/swin_v2_b_sentinel2_rgb_satlas`, `[0, 1]` Sentinel-2 RGB normalization) on EuroSAT (zero-shot, 50/50 linear probe, `5/10/50/150`-shot curves) and **20 cm IGN BD ORTHO rooftop PV detection** (`Cyrille37/solar-panels-IGN-bdortho`, `286` train / `50` val).
-3. **[`03_vlm_and_multimodal_fusion.ipynb`](03_vlm_and_multimodal_fusion.ipynb)** — modern local VLMs & cross-modal fusion (also requires `requirements-extras/multimodal.txt`):
+3. **[`03_vlm_and_multimodal_fusion.ipynb`](03_vlm_and_multimodal_fusion.ipynb)** — modern local VLMs & cross-modal fusion (also requires `requirements-extras/multimodal.txt`, plus `lightgbm` from `requirements-extras/tabular.txt`):
    - **Part A:** Audits **BLIP base** vs. **SmolVLM-500M-Instruct** (`fp16`, `1.50 GB` VRAM) vs. **Qwen2.5-VL-3B-Instruct** (`fp16`, `7.72 GB` VRAM) on structured JSON rooftop PV inspection (`20` IGN 20 cm roofs) and synthetic EPC/utility bill extraction (`12` cards = `60` exact fields).
    - **Part B:** Tests strictly leakage-free 5-fold CV cross-modal fusion of **zoom-19 Esri Chicago aerial footprints** (`~0.22 m/px`, `600` buildings) + Module 2 tabular features across `Ridge`, `LightGBM`, and `TabPFN v2`.
 
@@ -61,7 +61,7 @@ Measured on 2026-11-19, same workstation as Module 1 (NVIDIA Quadro RTX 6000, Py
 | 9. BLIP: caption 10 images (×2 prompts = 20 captions) | 1.1 | 1.42 | 113.1 | 119.0 | 5,952.1 / caption |
 | **Total (profiled steps, NVML GPU)** | **44.0** | **1.42** | **78.7** | **3,463.3** | – |
 
-Notice the energy contrast: encoding a satellite tile once with CLIP costs **~0.50 J/image** (and is heavily CPU-resize-bound at 22.6% GPU utilisation), whereas autoregressive text generation with BLIP costs **~5.95 J/caption** (~12× more GPU energy per image).
+Notice the energy contrast: encoding a satellite tile once with CLIP costs **~0.50 J/image** (and is heavily CPU-resize-bound at 22.6% GPU utilisation), whereas autoregressive text generation with BLIP costs **~5.95 J/caption** (~12× more GPU energy per item; part of the gap is BLIP's larger 384 × 384 px image input, 577 patches vs. CLIP's 50 tokens, not decoding alone).
 
 | Telemetry Scope | Duration (s) | GPU (Wh) | CPU + RAM (Wh, modeled) | Total (Wh) | CO₂ CH 30 g/kWh (mg) | CO₂ EU 230 g/kWh (mg) | CO₂ US 380 g/kWh (mg) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -91,7 +91,7 @@ Run energy (`02_geospatial_energy_fms.ipynb`): **4.9153 Wh** NVML GPU (`17,695.2
 | SmolVLM-500M-Instruct (`fp16`) | 507.5 | 1.50 | 55.0% | 0.690 | **90.0%** | 91.7% | 76.7% | 198.9 / 289.8 |
 | **Qwen2.5-VL-3B-Instruct** (`fp16`) | 3,754.6 | 7.72 | **80.0%** | **0.750** | **0.0%** | **100.0%** | **100.0%** | 192.8 / 474.2 |
 
-Notice the ~300–500× energy and accuracy gap: a frozen EO linear probe hits **0.880 F1** on IGN 20 cm PV in ~0.3–1.4 J/img, whereas generative VLMs spend **193–199 J/roof** (and SmolVLM hallucinates panels on 90% of bare roofs), making VLMs suited for structured document/bill OCR (`100%` exact across 60 fields with `Qwen2.5-VL-3B`) rather than high-throughput binary roof screening.
+Notice the energy gap: a frozen EO linear probe (SatlasPretrain, trained on 286 labelled roofs) hits **0.880 F1** on IGN 20 cm PV, and the Notebook 02 probes encode at ~0.3–1.4 J/img (measured on EuroSAT tiles), whereas zero-shot generative VLMs spend **193–199 J/roof**, ~140–650× more per tile (and SmolVLM hallucinates panels on 90% of bare roofs). This makes VLMs better suited to structured document/bill OCR (`100%` exact across 60 synthetic fields with `Qwen2.5-VL-3B`) than to high-throughput binary roof screening.
 
 ### Part B: Cross-modal fusion (600 Chicago buildings, Esri zoom-19 tiles + Module 2 features, 5-fold CV)
 
@@ -103,5 +103,5 @@ Notice the ~300–500× energy and accuracy gap: a frozen EO linear probe hits *
 | Fused (`Tab + SigLIP 2`) | 28.85 / **0.094** | 30.27 / 0.039 | 27.11 / 0.173 |
 | Fused (`Tab + RemoteCLIP`) | 28.81 / 0.056 | 30.45 / 0.042 | 27.22 / **0.182** |
 
-Overhead imagery adds weak neighborhood/massing signal only for linear Ridge (`R² 0.051 -> 0.094`), while strong tabular learners (`TabPFN v2`) gain **zero lift** — confirming that EUI variance above the tabular ceiling reflects indoor HVAC, schedules, and occupancy invisible from above. Notebook 03 run energy: **5.9677 Wh** NVML GPU (`21,483.6 J`, `230.7 s`) / **14.9507 Wh** CodeCarbon offline (`285.5 s`).
+Overhead imagery adds weak neighborhood/massing signal only for linear Ridge (`R² 0.051 -> 0.094`), while strong tabular learners (`TabPFN v2`) gain **zero lift** — TabPFN already extracts the neighbourhood signal from location and type features, so the result is consistent with EUI variance above the tabular ceiling coming from indoor HVAC, schedules, and occupancy invisible from above. Notebook 03 run energy: **5.9677 Wh** NVML GPU (`21,483.6 J`, `230.7 s`) / **14.9507 Wh** CodeCarbon offline (`285.5 s`).
 

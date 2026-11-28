@@ -6,7 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-- Author review of all 8 notebooks, narrative explanations, and visual figures tracked in [`docs/to_review.md`](docs/to_review.md).
+Review pass of all 8 notebooks, READMEs, website and shared code (2026-11-28). Text-only fixes; no notebook was re-executed. Remaining items that need a re-run or author decision are listed in [`docs/to_review.md`](docs/to_review.md#5-open-items-from-the-2026-11-28-review).
+
+### Fixed
+- **Licence:** Qwen2.5-VL-3B-Instruct is *Qwen Research (non-commercial)*, not Apache-2.0 (notebook 03 card, results JSON, Benchmarks Hub, playbook, `module3.html`). Module 4 GridFM datasets are Apache-2.0, not CC-BY-4.0.
+- **Broken links on GitHub Pages:** Benchmarks Hub CSV download buttons and the Module 4 README link pointed outside `docs/` (404); Module 3/4 notebook buttons now point to `blob/main/` instead of `blob/module1-local-gpu/`.
+- **Wrong numbers and claims in text:** VLM-vs-probe energy gap is ~140–650× (was "300–500×", now computed in [`scripts/build_benchmark_summary.py`](scripts/build_benchmark_summary.py)); GENCO batch=1 latency is 71–74 ms (was "~15–25 ms") and batching does not beat Newton-Raphson on 30-bus PF (0.4×); classical 118-bus AC-OPF is 161.8 ms (was "~153 ms"); Chronos-Bolt, not Chronos-2 + weather, has the best-calibrated 80% interval; Chicago has 77 community areas (was "121"); BLIP has 224 M parameters (was "247 M"); RemoteCLIP is the weakest backbone on rooftop PV (text claimed the opposite); solar "top-ramp days" are the sunniest, not the cloudiest, days; CodeCarbon 3.x models RAM per DIMM (~5 W each, 42 W here), not "~3 W per 8 GB"; plus rounding fixes across READMEs and `docs/*.html`.
+- **Missing caveats added:** perfect-foresight (measured/reanalysis) weather inputs and pretraining-overlap of 2016–2020 public energy data (Module 1); synthetic EPC/bill cards as an upper bound (Module 3); signed OPF cost gaps showing infeasible predictions are *cheaper* than the true optimum, and speedup-fairness notes (Module 4); interpretation paragraphs for previously unexplained results (precision sweep, stock bias, split table, scaling curve).
+- **Dependencies:** pinned `torch-scatter==2.1.2` and `torch-geometric==2.8.1` in [`requirements-extras/gridfm.txt`](requirements-extras/gridfm.txt) and the CUDA 12.8 `torchvision` build in [`requirements-extras/multimodal.txt`](requirements-extras/multimodal.txt) (verified with `pip install --dry-run` against the tested environment); setup notes for the extras added to every benchmark notebook.
+- **Site:** home page runtime and download-size figures corrected (benchmark notebooks take ~2–8 min; ~5 GB core / ~17 GB total model weights; ~0.5 GB data).
 
 ## [0.2.0] - 2026-11-19
 
@@ -46,5 +54,5 @@ Initial baseline playground and GitHub Pages walkthrough (`411384b`).
 ## Versioning & Release Workflow
 
 1. Update [`VERSION`](VERSION) (using `MAJOR.MINOR.PATCH`).
-2. Add the new release entry in [`CHANGELOG.md`](CHANGELOG.md) and update the header version badge across `docs/*.html` (`index.html`, `module1.html`–`module4.html`, `playbook.html`).
+2. Add the new release entry in [`CHANGELOG.md`](CHANGELOG.md) and update the header version badge across `docs/*.html` (`index.html`, `module1.html`–`module4.html`, `playbook.html`) and the shields.io badge on line 1 of [`README.md`](README.md).
 3. Re-generate `docs/benchmarks.html` (`python scripts/build_benchmark_summary.py`) so it embeds the new `VERSION` in its header/footer, re-run verification (`python scripts/run_notebooks.py --smoke` and `python scripts/run_notebooks.py --audit-only`), commit, push to `main`, create an annotated tag (`git tag -a vX.Y.Z -m "..."`), and push the tag (`git push origin vX.Y.Z`).

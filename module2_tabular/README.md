@@ -16,10 +16,11 @@
 
 | Item | Source | Licence |
 | :--- | :--- | :--- |
-| Chicago Energy Benchmarking, data year 2022 (2,532 buildings after cleaning, ~1 MB) | [City of Chicago Data Portal](https://data.cityofchicago.org/Environment-Sustainable-Development/Chicago-Energy-Benchmarking/xq83-jr8c) | City of Chicago open data; see the portal's terms of use |
+| Chicago Energy Benchmarking, data year 2022 (2,532 buildings after cleaning, ~1 MB); notebook 02 adds 2021 and keeps only rows with `community_area` (2,507 buildings for 2021, 2,452 for 2022) | [City of Chicago Data Portal](https://data.cityofchicago.org/Environment-Sustainable-Development/Chicago-Energy-Benchmarking/xq83-jr8c) | City of Chicago open data; see the portal's terms of use |
 | TabPFN v2 regressor (~44.4 MB) | [Prior-Labs/TabPFN-v2-reg](https://huggingface.co/Prior-Labs/TabPFN-v2-reg) | Prior Labs License (Apache 2.0 with attribution) |
+| TabICLv2 regressor (~114.3 MB, notebook 02 only) | [jingang/TabICL](https://huggingface.co/jingang/TabICL) | BSD-3-Clause |
 
-Both are downloaded automatically on the first run. The data is stored in `data/cache/`. TabPFN weights go to `TABPFN_MODEL_CACHE_DIR` if set (see the main README), otherwise to TabPFN's default cache.
+All are downloaded automatically on the first run. The data is stored in `data/cache/`. TabPFN weights go to `TABPFN_MODEL_CACHE_DIR` if set (see the main README), otherwise to TabPFN's default cache.
 
 Newer TabPFN versions (2.5 and later) need a free Prior Labs account and are licensed for non-commercial use; the notebook explains how to switch.
 
@@ -33,7 +34,7 @@ Newer TabPFN versions (2.5 and later) need a free Prior Labs account and are lic
 | Random forest | 26.2 | 0.29 | +4.07 | 4.7 |
 | **TabPFN v2** | **25.5** | **0.31** | -1.31 | 7.7 |
 
-TabPFN is the most accurate per-building model at every training size from 25 to 2,000 buildings (with 500 buildings matching a random forest trained on 2,000), while keeping floor-area-weighted stock energy bias much tighter (-1.31%) than random forest (+4.07%). R² stays modest for all models because type, size, age and location explain only part of a building's energy use (operation and occupancy are not in the data).
+TabPFN is the most accurate per-building model at every training size from 25 to 2,000 buildings (with 500 buildings matching a random forest trained on 2,000), while keeping floor-area-weighted stock energy bias much tighter (-1.31%) than random forest (+4.07%); the simpler linear regression (-0.49%) and gradient boosting (+0.90%) are closer still, so per-building accuracy and stock-level bias need to be checked separately. R² stays modest for all models because type, size, age and location explain only part of a building's energy use (operation and occupancy are not in the data).
 
 ## Model cards & operational footprint
 
@@ -78,4 +79,4 @@ Structured machine-readable results are saved to [`benchmarks/results/module2_ta
 | TabPFN v2 (11.1 M) | 25.68 | -0.72 | 23.01 | **27.92** | 26.73 | 0.78 |
 | **TabICLv2** (28.5 M) | **25.42** | -5.94 | 22.95 | 28.51 | **26.68** | 2.71 |
 
-Key takeaways: GBDTs memorize **repeat buildings** across years (`LightGBM 19.06`), whereas **TabPFN v2** generalizes best to **unseen buildings** (`27.92`) with tight stock bias (`-0.72%`), and **TabICLv2** leads random CV, spatial holdout, and `n = 200–2,000` scaling (`24.83` at `n = 2,000`) with calibrated 80% intervals (`80.4%` coverage vs. LightGBM's `64.0%`), though its default predictions show `-5.94%` stock bias. Full benchmark run: `6.276 Wh` NVML GPU (`22,594 J`, `430.9 s`) / `39.467 Wh` CodeCarbon offline (`445.6 s`).
+Key takeaways: GBDTs memorize **repeat buildings** across years (`LightGBM 19.06`), whereas **TabPFN v2** generalizes best to **unseen buildings** (`27.92`; only 213 buildings, so its lead over CatBoost `28.39` and TabICLv2 `28.51` is small relative to sampling noise) with tight stock bias (`-0.72%`), and **TabICLv2** leads random CV, spatial holdout (narrowly, `26.68` vs. TabPFN v2's `26.73`), and `n = 200–2,000` scaling (`24.83` at `n = 2,000`) with calibrated 80% intervals (`80.4%` coverage vs. LightGBM's `64.0%`), though its default predictions show `-5.94%` stock bias. Full benchmark run: `6.276 Wh` NVML GPU (`22,594 J`, `430.9 s`) / `39.467 Wh` CodeCarbon offline (`445.6 s`).

@@ -1,6 +1,6 @@
 # FM4UES-playground [![Version v0.2.0](https://img.shields.io/badge/version-v0.2.0-0b6e69.svg)](https://github.com/BartonChenTW/FM4UES-playground/releases/tag/v0.2.0)
 
-**Version:** [`v0.2.0`](https://github.com/BartonChenTW/FM4UES-playground/releases/tag/v0.2.0) · [`CHANGELOG.md`](CHANGELOG.md) · **Review status:** pending author pass in [`docs/to_review.md`](docs/to_review.md)
+**Version:** [`v0.2.0`](https://github.com/BartonChenTW/FM4UES-playground/releases/tag/v0.2.0) · [`CHANGELOG.md`](CHANGELOG.md) · **Review status:** review pass done 2026-11-28; open follow-ups in [`docs/to_review.md`](docs/to_review.md#5-open-items-from-the-2026-11-28-review)
 
 A hands-on learning playground for exploring **foundation models (FMs)** in the **urban energy systems (UES)** domain. Designed for learners in UES who are new to foundation models and Python, each module introduces core concepts step by step with simple, well-commented notebooks that run on a local workstation, preferably with an NVIDIA GPU.
 
@@ -43,7 +43,7 @@ Each core `01_*.ipynb` notebook runs in about 1–2 minutes on a GPU once data a
 
 4. Open a notebook in VS Code or JupyterLab, select the **Python (fm4ues)** kernel and run all cells.
 
-Downloaded data (a few MB, plus ~15–20 MB cached parquet partitions for Module 4 and ~10 MB zoom-19 aerial tiles for Module 3) is stored in `data/cache/` or `HF_HOME` (ignored by git). Model weights across all four modules (~5 GB for core notebooks; ~16 GB when including optional `requirements-extras/` models such as `Qwen2.5-VL-3B-Instruct`, `SigLIP 2 Base`, and `GENCO`) are stored in the Hugging Face cache (`~/.cache/huggingface`),
+Downloaded data (~20 MB of CSVs and zoom-19 aerial tiles in `data/cache/`, plus ~0.5 GB of Hugging Face datasets in `HF_HOME`: EuroSAT, IGN rooftop PV, and the IEEE 30/118-bus GridFM partitions) is ignored by git. Model weights across all four modules (~5 GB for core notebooks; ~17 GB when including optional `requirements-extras/` models such as `Qwen2.5-VL-3B-Instruct`, `SigLIP 2 Base`, and `GENCO`) are stored in the Hugging Face cache (`~/.cache/huggingface`),
 except TabPFN, which uses its own cache folder.
 
 ### Keeping everything on a data drive (optional)

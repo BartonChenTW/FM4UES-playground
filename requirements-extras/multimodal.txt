@@ -3,6 +3,10 @@
 # Install inside the active fm4ues env:
 #   pip install -r requirements-extras/multimodal.txt
 
+# torchvision (SatlasPretrain Swin-V2-B backbone) must match the CUDA 12.8 PyTorch build;
+# without this pin, open-clip-torch / timm would pull a CPU-only torchvision from PyPI.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torchvision==0.26.0+cu128
 open-clip-torch==4.2.2
 timm==1.0.31
 qwen-vl-utils==0.0.14

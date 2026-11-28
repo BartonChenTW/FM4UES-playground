@@ -18,6 +18,11 @@ BENCH_DIR = ROOT / "benchmarks"
 IMG_PATH = ROOT / "docs" / "assets" / "img" / "benchmarks_pareto.png"
 HTML_PATH = ROOT / "docs" / "benchmarks.html"
 VERSION_PATH = ROOT / "VERSION"
+REPO_BLOB_URL = "https://github.com/BartonChenTW/FM4UES-playground/blob/main"
+
+# Reference grid carbon intensities (gCO2eq / kWh); keep in sync with
+# fm4ues.profiler.CARBON_INTENSITY_G_PER_KWH (not imported to avoid loading torch).
+CO2_G_PER_KWH = {"CH": 30.0, "EU": 230.0, "US": 380.0}
 
 
 def _read_version() -> str:
@@ -69,9 +74,9 @@ def build_csv_exports(payloads: dict[str, dict[str, Any]]) -> tuple[pd.DataFrame
                     else None
                 ),
                 "cc_total_wh": tot_wh,
-                "cc_co2_ch_mg": round(tot_wh * 30.0, 2) if tot_wh is not None else None,
-                "cc_co2_eu_mg": round(tot_wh * 230.0, 2) if tot_wh is not None else None,
-                "cc_co2_us_mg": round(tot_wh * 380.0, 2) if tot_wh is not None else None,
+                "cc_co2_ch_mg": round(tot_wh * CO2_G_PER_KWH["CH"], 2) if tot_wh is not None else None,
+                "cc_co2_eu_mg": round(tot_wh * CO2_G_PER_KWH["EU"], 2) if tot_wh is not None else None,
+                "cc_co2_us_mg": round(tot_wh * CO2_G_PER_KWH["US"], 2) if tot_wh is not None else None,
             }
         )
 
@@ -83,6 +88,23 @@ def build_csv_exports(payloads: dict[str, dict[str, Any]]) -> tuple[pd.DataFrame
     df_steps.to_csv(BENCH_DIR / "summary_steps.csv", index=False)
     df_energy.to_csv(BENCH_DIR / "summary_energy.csv", index=False)
     return df_models, df_steps, df_energy
+
+
+def vlm_vs_probe_energy_ratio(payloads: dict[str, dict[str, Any]]) -> tuple[float, float]:
+    """Min/max GPU-energy ratio of instruction VLMs (J/roof) over frozen EO linear probes (J/img)."""
+    g3 = payloads["module3_multimodal_02_geospatial_energy_fms"]["metrics"]
+    v3 = payloads["module3_multimodal_03_vlm_and_multimodal_fusion"]["metrics"]
+    probe_mj = [d["mj_per_img_eurosat"] for d in g3.values()]
+    vlm_mj = [
+        v3[k]["a1_j_per_img"] * 1000.0
+        for k in ("VLM :: SmolVLM-500M-Instruct", "VLM :: Qwen2.5-VL-3B-Instruct")
+    ]
+    ratios = [v / p for v in vlm_mj for p in probe_mj]
+    return min(ratios), max(ratios)
+
+
+def _ratio_range_txt(lo: float, hi: float) -> str:
+    return f"~{round(lo, -1):.0f}–{round(hi, -1):.0f}×"
 
 
 def plot_pareto_figure(payloads: dict[str, dict[str, Any]]) -> None:
@@ -187,7 +209,11 @@ def plot_pareto_figure(payloads: dict[str, dict[str, Any]]) -> None:
     ax_geo.set_xscale("log")
     ax_geo.set_xlabel("GPU energy per image (mJ, log scale)")
     ax_geo.set_ylabel("20 cm Rooftop PV F1 score (higher is better)")
-    ax_geo.set_title("C · Vision Probes vs. Generative VLMs (300–500x Energy Gap)", fontweight="bold")
+    gap_lo, gap_hi = vlm_vs_probe_energy_ratio(payloads)
+    ax_geo.set_title(
+        f"C · Vision Probes vs. Generative VLMs ({_ratio_range_txt(gap_lo, gap_hi)} Energy Gap)",
+        fontweight="bold",
+    )
     ax_geo.set_ylim(0.50, 0.96)
     ax_geo.set_xlim(90, 500000)
     ax_geo.grid(True, which="both", alpha=0.22)
@@ -394,16 +420,17 @@ def render_benchmarks_html(
         )
     energy_trs.append(
         "<tr class=\"best\">"
-        "<td><b>All 8 notebooks combined</b></td>"
+        f"<td><b>All {len(payloads)} notebooks combined</b></td>"
         f"<td class=\"num\"><b>{tot_nvml_s:.1f}</b></td>"
         f"<td class=\"num\"><b>{tot_nvml_wh:.4f}</b></td>"
         f"<td class=\"num\"><b>{tot_cc_s:.1f}</b></td>"
         f"<td class=\"num\"><b>{tot_cc_wh:.4f}</b></td>"
-        f"<td class=\"num\"><b>{tot_cc_wh * 30.0:,.1f}</b></td>"
-        f"<td class=\"num\"><b>{tot_cc_wh * 230.0:,.1f}</b></td>"
-        f"<td class=\"num\"><b>{tot_cc_wh * 380.0:,.1f}</b></td>"
+        f"<td class=\"num\"><b>{tot_cc_wh * CO2_G_PER_KWH['CH']:,.1f}</b></td>"
+        f"<td class=\"num\"><b>{tot_cc_wh * CO2_G_PER_KWH['EU']:,.1f}</b></td>"
+        f"<td class=\"num\"><b>{tot_cc_wh * CO2_G_PER_KWH['US']:,.1f}</b></td>"
         "</tr>"
     )
+    gap_txt = _ratio_range_txt(*vlm_vs_probe_energy_ratio(payloads))
 
     return f"""<!doctype html>
 <html lang="en">
@@ -452,8 +479,8 @@ def render_benchmarks_html(
     and <b>{tot_nvml_wh:.2f} Wh</b> total measured GPU electricity).
   </p>
   <div class="actions">
-    <a class="btn primary" href="../benchmarks/summary_models.csv">Download summary_models.csv</a>
-    <a class="btn" href="../benchmarks/summary_energy.csv">Download summary_energy.csv</a>
+    <a class="btn primary" href="{REPO_BLOB_URL}/benchmarks/summary_models.csv">Download summary_models.csv</a>
+    <a class="btn" href="{REPO_BLOB_URL}/benchmarks/summary_energy.csv">Download summary_energy.csv</a>
   </div>
 </div>
 
@@ -479,7 +506,7 @@ def render_benchmarks_html(
   <h2>Cross-module accuracy vs. energy &amp; latency Pareto frontiers</h2>
   <figure>
     <div class="frame"><img src="assets/img/benchmarks_pareto.png" alt="Four-panel cross-module Pareto chart covering Time-Series FMs, Tabular FMs vs GBDTs, Vision Probes vs VLMs, and GridFM GENCO solve speedups." loading="lazy"></div>
-    <figcaption>Synthesized directly from all 8 executed notebooks: covariates matter more than zero-shot TSFM scaling (A), TabPFN v2 leads unseen buildings at 0.36 GB VRAM (B), frozen EO probes beat generative VLMs by ~300–500× lower energy on rooftop PV (C), and batched GENCO accelerates 118-bus AC-OPF 47.6× (D).</figcaption>
+    <figcaption>Synthesized directly from all {len(payloads)} executed notebooks: covariates matter more than zero-shot TSFM scaling (A), TabPFN v2 leads unseen buildings at 0.36 GB VRAM (B), frozen EO probes beat instruction VLMs on rooftop PV F1 at {gap_txt} lower GPU energy per image (C; probe energy measured on EuroSAT), and batched GENCO accelerates 118-bus AC-OPF 47.6× (D).</figcaption>
   </figure>
 </section>
 

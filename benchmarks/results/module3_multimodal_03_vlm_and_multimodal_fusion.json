@@ -60,7 +60,7 @@
       "family": "Qwen2.5-VL (fp16)",
       "modality": "Image + text -> structured JSON",
       "source": "Qwen/Qwen2.5-VL-3B-Instruct",
-      "license": "Apache-2.0",
+      "license": "Qwen Research (non-commercial)",
       "gated": false,
       "limits": "7.7 GB VRAM in fp16; dynamic native image resolution",
       "params_total": 3754622976,

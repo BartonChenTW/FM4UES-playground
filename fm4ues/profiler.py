@@ -487,7 +487,7 @@ class RunProfiler:
                     "emissions_g_co2eq": round(float(data.emissions) * 1000.0, 5),
                     "note": (
                         "GPU measured via NVML; on Windows, CPU uses TDP x load "
-                        "and RAM uses a capacity heuristic (~3 W per 8 GB)."
+                        "and RAM uses a DIMM-count heuristic (~5 W per estimated DIMM)."
                     ),
                 }
         except Exception:
