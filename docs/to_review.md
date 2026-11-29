@@ -17,6 +17,10 @@
   - Check transition from Notebook 01 and setup instructions for [`requirements-extras/tsfm.txt`](../requirements-extras/tsfm.txt).
   - Review contrast between smooth Swiss load (where univariate zero-shot FMs `Chronos-2`/`Chronos-Bolt`/`TiRex`/`TimesFM 2.5` beat `LightGBM`) and German solar PV (`DE_solar_generation_actual`, where weather+lag `LightGBM` `681.1 MW` and `Ridge` `781.6 MW` beat all univariate FMs `1,061.6–1,318.6 MW`).
   - Check raw negative-prediction diagnostics on solar PV, pretraining-cutoff leakage caveats, and stylized hourly imbalance-cost framing.
+- [ ] [`module1_timeseries/02b_recent_holdout_solar.ipynb`](../module1_timeseries/02b_recent_holdout_solar.ipynb) · *Status: New 2026-11-28 (written by Claude, not yet author-reviewed)* · ([Module 1 README](../module1_timeseries/README.md#recent-hold-out-german-solar-pv-in-2026-02b_recent_holdout_solaripynb) · [Website section](module1.html#holdout))
+  - Check the no-lookahead rule for archived weather forecasts (`previous_day1` for 00–06 UTC, `previous_day2` otherwise; asserted in the notebook) and the 12:00 UTC D-1 issue time.
+  - Check the capacity proxy for Ridge/LightGBM (highest daily peak of the past 365 days): without it LightGBM is biased −17.9%; with it LightGBM 12.0% vs. Chronos-2 + forecast weather 11.2% nMAE.
+  - Decide whether to extend the test window through winter (move `DATA_END`/`TEST_END`) before quoting the results more widely.
 
 ### Module 2 — Tabular Foundation Models
 - [x] [`module2_tabular/01_tabular_intro.ipynb`](../module2_tabular/01_tabular_intro.ipynb) · *Status: Updated in Phase 1* · ([Module 2 README](../module2_tabular/README.md) · [Website page](module2.html))
@@ -101,7 +105,7 @@ Everything that could be fixed in text was fixed. The items below change **code 
 ### Should fix before `v0.3.0`
 - [ ] **Module 4 · Pg check ignores out-of-service generators.** In the 118-bus OPF test set, 124 out-of-service generators (103 of 404 scenarios) keep `max_p_mw > 0`, so a predicted dispatch on them passes the `Pg` bound check. This may explain the `204.9 MW` max `|ΔP|`. Add an `in_service` mask and log the scenario/bus behind `dp_max_mw`.
 - [ ] **Module 4 · Speedup fairness.** Classical times come from dataset metadata (Julia PowerModels + Ipopt, unknown hardware); GENCO timing excludes graph building/normalisation, and `batch=32` includes collation while `batch=1` does not. Time GENCO end-to-end (now caveated in the text).
-- [ ] **Module 1 · "Day-ahead" framing.** Forecasts are issued at 00:00 for the same day (0–23 h ahead); a market day-ahead forecast is issued ~12:00 the day before (12–36 h). Reword everywhere or move the forecast origin.
+- [ ] **Module 1 · "Day-ahead" framing.** Forecasts are issued at 00:00 for the same day (0–23 h ahead); a market day-ahead forecast is issued ~12:00 the day before (12–36 h). Reword everywhere or move the forecast origin. *(Solar: addressed by the new `02b_recent_holdout_solar.ipynb`, which issues at 12:00 UTC D-1 with archived weather forecasts; Notebooks 01/02 and Swiss load still use 00:00. An ENTSO-E API key would allow the same test for Swiss load.)*
 - [ ] **Module 2 · Add a persistence baseline.** "Last year's EUI" gives ~11.1 kBtu/ft² MAE on the 2,239 repeat buildings, better than every model (`LightGBM` 19.06). Adding it makes the memorisation lesson concrete.
 - [ ] **Licences & attributions (author decision).** Module 3 README/site list only Notebook 01 sources; add IGN BD ORTHO (MIT), Chicago Energy Benchmarking, Esri World Imagery (check its terms of use for tile downloads), SigLIP 2, RemoteCLIP (unspecified), Satlas, SmolVLM and Qwen2.5-VL-3B (**Qwen Research, non-commercial** — corrected 2026-11-28 in code, output, JSON and site).
 - [ ] **CO₂ factor for Switzerland (author decision).** `30 g/kWh` is close to the domestic production mix; the consumption mix including imports is higher. Confirm the source you want to cite and label it in [`fm4ues/profiler.py`](../fm4ues/profiler.py) and the playbook.
@@ -110,7 +114,7 @@ Everything that could be fixed in text was fixed. The items below change **code 
 - [ ] **Module 3 · VLM JSON scoring.** One invalid number (`7,746`) makes SmolVLM's whole card score 0/5, and the prompt's `"A-G"` placeholder gets copied. "Miss/Halluc %" mixes formatting failures with hallucinations; consider lenient parsing and a placeholder-free prompt.
 - [ ] **Module 3 · Probe regularisation.** Satlas embeddings are not L2-normalised while CLIP/SigLIP 2/RemoteCLIP are, yet all use `LogisticRegression(C=1)`.
 - [ ] **Module 3 · Unverifiable number.** "94.0% vs 75.2% with ImageNet normalisation" (README, `module3.html`) has no committed output — add a cell or drop it.
-- [ ] **Module 1 · Solar stress slice.** "Top-20 ramp days" are the sunniest days (ramp ∝ peak, r ≈ 1.0); use a variability measure (clear-sky index, day-to-day change). Label fixed, metric not.
+- [ ] **Module 1 · Solar stress slice.** "Top-20 ramp days" are the sunniest days (ramp ∝ peak, r ≈ 1.0); use a variability measure (clear-sky index, day-to-day change). Label fixed, metric not. *(Notebook 02b adds a more useful slice: the 20 days with the largest weather-forecast error.)*
 - [ ] **Modules 1–2 · CPU energy invisible.** Pareto charts plot GPU inference Joules only, so trained CPU baselines (e.g. ~108 s of LightGBM/Ridge training) look free.
 - [ ] **Module 2 · Timing and bias.** `sec_tbl` (fit time) is computed but never shown or recorded; TabICLv2's −5.94% stock bias (−6.31% spatial) is unexplained.
 - [ ] **Module 4 · JSON-only numbers.** Max `|ΔP|` (204.9 MW), the signed cost gap and `gt_max_dp_mw` are quoted in the docs but not printed in the notebook.

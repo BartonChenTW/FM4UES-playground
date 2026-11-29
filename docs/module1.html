@@ -67,6 +67,7 @@
     <li><a href="#covariates">Adding weather with Chronos-2</a></li>
     <li><a href="#results">A full year of results</a></li>
     <li><a href="#benchmark">Multi-architecture benchmark: Load vs. Solar PV</a></li>
+    <li><a href="#holdout">Recent hold-out: solar PV in 2026</a></li>
     <li><a href="#operations">Operational footprint, precision &amp; energy cost</a></li>
     <li><a href="#modeller">What this means for your model</a></li>
   </ol>
@@ -221,8 +222,36 @@ pred = chronos2.predict_df(
     <strong>Read the Solar PV win with care</strong>
     <p>Chronos-2 + weather, LightGBM and Ridge receive the <em>measured</em> irradiance of the forecast day (a perfect weather forecast), so their
     Solar PV advantage is an upper bound. The 2019 test year also predates the training cut-off of all four FMs (released 2024–2025), and similar
-    public energy series may be in their pretraining data, so zero-shot scores can be optimistic. Confirm on recent, non-public data before relying on them.</p>
+    public energy series may be in their pretraining data, so zero-shot scores can be optimistic. Confirm on recent, non-public data before relying on them.
+    The <a href="#holdout">recent hold-out test below</a> does exactly that.</p>
   </div>
+</section>
+
+<section id="holdout">
+  <h2>Recent hold-out: German solar PV in 2026</h2>
+  <p>
+    <a href="https://github.com/BartonChenTW/FM4UES-playground/blob/main/module1_timeseries/02b_recent_holdout_solar.ipynb">02b_recent_holdout_solar.ipynb</a>
+    repeats the solar comparison on <b>1 June – 26 November 2026</b>, after every model was released, using
+    <a href="https://energy-charts.info">Energy-Charts</a> data. Each forecast is issued at <b>12:00 UTC the day before</b>, like the
+    day-ahead auction, and the weather-aware models get three inputs: none, the <b>weather forecast that was actually available</b>
+    at 12:00 (Open-Meteo Previous Runs archive), and measured weather (the upper bound used above).
+  </p>
+  <div class="table-wrap"><table>
+    <tr><th>Model (nMAE, % of mean output)</th><th class="num">No weather</th><th class="num">Forecast weather</th><th class="num">Measured weather</th></tr>
+    <tr><td>LightGBM (capacity-scaled)</td><td class="num">21.8%</td><td class="num">12.0%</td><td class="num">11.7%</td></tr>
+    <tr class="best"><td>Chronos-2</td><td class="num">20.8%</td><td class="num">11.2%</td><td class="num">10.3%</td></tr>
+    <tr><td>Chronos-Bolt / TimesFM 2.5 / TiRex</td><td class="num">19.2% / 19.9% / 20.5%</td><td class="num">–</td><td class="num">–</td></tr>
+  </table></div>
+  <figure>
+    <div class="frame"><img src="assets/img/m1_recent_holdout.png" alt="Left: bar chart of nMAE for LightGBM and Chronos-2 with no weather, forecast weather and measured weather. Right: one week of June 2026 solar output with Chronos-2 forecasts using forecast and measured weather, and Chronos-Bolt." loading="lazy"></div>
+    <figcaption>Using the real weather forecast instead of measured weather costs only 0.3–0.9 points of nMAE; Chronos-2 + weather still leads LightGBM on data neither could have seen.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Perfect foresight was a small effect.</b> Real forecasts keep 92–97% of the weather benefit at this lead time; the gap grows on days with a poor weather forecast (Chronos-2: 10.6% → 13.2%).</li>
+    <li><b>The 2019 ranking holds.</b> Relative to LightGBM, univariate FMs are 1.6–1.9× worse in 2019 and 1.6–1.8× in 2026, and Chronos-2 + weather stays ahead (0.80× → 0.88×). No sign that pretraining overlap inflated 2019.</li>
+    <li><b>Fleet growth matters for trained models.</b> Unscaled, LightGBM under-forecasts total energy by 17.9%; dividing by a capacity proxy (highest daily peak of the past year) fixes it. FMs avoid this by rescaling every input window.</li>
+  </ul>
+  <p>Six months, one run: treat differences under about one point as ties. Winter months are not in the test yet; move the dates forward and re-run to extend it.</p>
 </section>
 
 <section id="operations">

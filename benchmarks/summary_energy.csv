@@ -1,6 +1,7 @@
 notebook,module,nvml_duration_s,nvml_gpu_j,nvml_gpu_wh,nvml_co2_ch_mg,nvml_co2_eu_mg,nvml_co2_us_mg,cc_duration_s,cc_gpu_wh,cc_cpu_ram_wh,cc_total_wh,cc_co2_ch_mg,cc_co2_eu_mg,cc_co2_us_mg
 module1_timeseries_01_demand_forecasting,module1_timeseries,16.216,2560.26,0.71118,21.335,163.572,270.25,34.83,0.87864,1.38827,2.26691,68.01,521.39,861.43
 module1_timeseries_02_tsfm_benchmark_energy,module1_timeseries,156.63,9425.28,2.61813,78.544,602.171,994.891,163.42,2.30087,11.51343,13.8143,414.43,3177.29,5249.43
+module1_timeseries_02b_recent_holdout_solar,module1_timeseries,169.37,6367.56,1.76877,53.063,406.816,672.131,175.83,1.55815,14.73925,16.2974,488.92,3748.4,6193.01
 module2_tabular_01_tabular_intro,module2_tabular,93.143,6165.97,1.71277,51.383,393.937,650.852,95.58,1.49634,2.77135,4.26768,128.03,981.57,1621.72
 module2_tabular_02_tabular_fms_comparison,module2_tabular,430.853,22593.5,6.27597,188.279,1443.474,2384.869,445.63,5.56042,33.9061,39.46652,1184.0,9077.3,14997.28
 module3_multimodal_01_encoder_decoder,module3_multimodal,44.022,3463.3,0.96203,28.861,221.266,365.571,53.87,0.9244,1.18526,2.10966,63.29,485.22,801.67

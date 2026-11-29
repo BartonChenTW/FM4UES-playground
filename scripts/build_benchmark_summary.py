@@ -306,6 +306,41 @@ def render_benchmarks_html(
             "</tr>"
         )
 
+    # Module 1 recent hold-out table (German solar, Jun-Nov 2026, issued 12:00 UTC D-1)
+    m1b = payloads.get("module1_timeseries_02b_recent_holdout_solar", {}).get("metrics", {})
+    m1b_rows = []
+    for k, d in sorted(
+        ((k, d) for k, d in m1b.items() if k.startswith("Solar2026 :: ")), key=lambda kd: kd[1].get("nMAE (% mean)", 1e9)
+    ):
+        mname = k.split(" :: ", 1)[1]
+        weather = "measured (upper bound)" if "measured" in mname else "forecast" if "forecast" in mname else (
+            "none" if mname.startswith(("Chronos", "TimesFM", "TiRex", "LightGBM (no")) else "–")
+        m1b_rows.append(
+            "<tr>"
+            f"<td><b>{_esc(mname)}</b></td><td>{_esc(weather)}</td>"
+            f"<td class=\"num\">{_fmt(d.get('nMAE (% mean)'), '.1f', '%')}</td>"
+            f"<td class=\"num\">{_fmt(d.get('Bias (%)'), '+.1f', '%')}</td>"
+            f"<td class=\"num\">{_fmt(d.get('Daytime MAE (MW)'), ',.0f')}</td>"
+            f"<td class=\"num\">{_fmt(d.get('80% cov (%)'), '.1f', '%')}</td>"
+            f"<td class=\"num\">{_fmt(d.get('CRPS (MW)'), ',.0f')}</td>"
+            f"<td class=\"num\">{_fmt(d.get('GPU Energy (J)'), '.0f')}</td>"
+            "</tr>"
+        )
+    m1b_section = (
+        """
+  <h3>1b · Recent hold-out: German solar PV, June–November 2026 (after every model's release)</h3>
+  <p>Issued 12:00 UTC the day before, with archived weather <i>forecasts</i> vs. measured weather (upper bound);
+  trained baselines are capacity-scaled. Source: <code>02b_recent_holdout_solar.ipynb</code>.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Model</th><th>Weather input</th><th class="num">nMAE</th><th class="num">Bias</th><th class="num">Daytime MAE (MW)</th><th class="num">80% cov</th><th class="num">CRPS (MW)</th><th class="num">GPU J</th></tr>
+    """
+        + "".join(m1b_rows)
+        + """
+  </table></div>"""
+        if m1b_rows
+        else ""
+    )
+
     # Module 2 table (Splits across 2021-2022)
     m2 = payloads["module2_tabular_02_tabular_fms_comparison"]["metrics"]
     m2_rows = []
@@ -524,6 +559,7 @@ def render_benchmarks_html(
     <tr><th>Task</th><th>Model</th><th class="num">MAE (MW)</th><th class="num">MAPE / nMAE</th><th class="num">Peak / Day MAE</th><th class="num">Ramp MAE</th><th class="num">CRPS (MW)</th><th class="num">Imbalance (kEUR)</th><th class="num">GPU J</th></tr>
     {"".join(m1_rows)}
   </table></div>
+{m1b_section}
 </section>
 
 <section id="tabular">

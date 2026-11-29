@@ -13,6 +13,10 @@
    - Contrasts **Swiss electricity load** against **German solar PV generation** (`DE_solar_generation_actual`, zero at night and irradiance-driven).
    - Compares **Last week**, trained **Ridge** and **LightGBM** (+ weather & lags), **Chronos-Bolt**, **Chronos-2**, Google **TimesFM 2.5 (200M)**, and NX-AI **TiRex (35M xLSTM)**.
    - Reports Peak-5% / Daytime MAE, Ramp MAE, 80% coverage, Winkler score, 3-quantile CRPS, stylized hourly imbalance cost, peak VRAM, and GPU Joules.
+3. **[`02b_recent_holdout_solar.ipynb`](02b_recent_holdout_solar.ipynb)** — recent hold-out test for German solar PV (same extras as Notebook 02, no API keys):
+   - Tests on **1 June – 26 November 2026**, after every model's release, with data from [Energy-Charts](https://energy-charts.info) (Fraunhofer ISE).
+   - Issues each forecast at **12:00 UTC the day before** (12–35 h ahead) and compares **no weather**, **archived weather forecasts** (Open-Meteo Previous Runs API) and **measured weather** (upper bound).
+   - Capacity-scales the trained baselines so a fast-growing PV fleet does not handicap them, and compares the ranking with the 2019 results.
 
 ## Data
 
@@ -88,3 +92,18 @@ Structured machine-readable metrics and step logs are saved to [`benchmarks/resu
 | **Chronos-2 + weather** | **242.0** | **157.2** | **545.5** | **11.4** | **2.31** | **1,150.7** |
 
 Zero-shot univariate FMs beat LightGBM on smooth national load (yearly MAE), but on irradiance-driven **Solar PV** both **LightGBM** and linear **Ridge** (+ weather & lags) outperform every univariate FM by 26–48%, while **Chronos-2 + weather** cuts error in half (`545.5 MW`). Weather-aware models receive *measured* weather (a perfect forecast), so their gains are an upper bound, and the 2019 test year predates the FMs' pretraining cut-off, so zero-shot scores may be optimistic. Full benchmark run: `2.618 Wh` NVML GPU (`9,425 J`, `156.6 s`) / `13.814 Wh` CodeCarbon offline (`163.4 s`).
+
+## Recent hold-out: German solar PV in 2026 (`02b_recent_holdout_solar.ipynb`)
+
+179 day-ahead forecasts (1 June – 26 November 2026), issued 12:00 UTC the day before. nMAE = MAE as % of mean output (11,677 MW).
+
+| Model | No weather | Forecast weather | Measured weather (upper bound) |
+| :--- | ---: | ---: | ---: |
+| LightGBM (capacity-scaled) | 21.8% | 12.0% | 11.7% |
+| **Chronos-2** | 20.8% | **11.2%** | **10.3%** |
+| Chronos-Bolt / TimesFM 2.5 / TiRex | 19.2% / 19.9% / 20.5% | – | – |
+
+- **Perfect weather was a small effect here:** archived forecasts keep 92–97% of the weather benefit (+0.3 to +0.9 points nMAE). On the 20 days with the worst weather forecast, Chronos-2 goes from 10.6% to 13.2%.
+- **The 2019 ranking holds on unseen data:** relative to LightGBM, the univariate FMs sit at 1.6–1.9× in 2019 and 1.6–1.8× in 2026; Chronos-2 + weather moves from 0.80× to 0.88×. No sign of a large pretraining advantage in 2019.
+- **Fleet growth breaks unscaled trained models:** without capacity scaling LightGBM under-forecasts total energy by 17.9% (20.0% nMAE). Divide by installed capacity (or a proxy) before training.
+- Single run, 179 days: differences below about one point should not be over-read. Run: `1.8 Wh` NVML GPU / `16.3 Wh` CodeCarbon offline (`176 s`).

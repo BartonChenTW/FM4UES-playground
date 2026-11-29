@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Review pass of all 8 notebooks, READMEs, website and shared code (2026-11-28). Text-only fixes; no notebook was re-executed. Remaining items that need a re-run or author decision are listed in [`docs/to_review.md`](docs/to_review.md#5-open-items-from-the-2026-11-28-review).
 
+### Added
+- **Recent hold-out notebook** [`02b_recent_holdout_solar.ipynb`](module1_timeseries/02b_recent_holdout_solar.ipynb): German solar PV on 1 June – 26 November 2026 (after every model's release) from Energy-Charts, issued 12:00 UTC the day before, with no / archived-forecast (Open-Meteo Previous Runs) / measured weather and capacity-scaled Ridge and LightGBM. Real weather forecasts keep 92–97% of the weather benefit; Chronos-2 + forecast weather (11.2% nMAE) still leads LightGBM (12.0%); the FM-vs-LightGBM ranking matches 2019. Results in the Module 1 README, `module1.html` (new *Recent hold-out* section), the Benchmarks Hub (table 1b) and [`m1_recent_holdout.png`](docs/assets/img/m1_recent_holdout.png).
+- [`scripts/run_notebooks.py`](scripts/run_notebooks.py) now runs 9 notebooks and checks the Energy-Charts and Open-Meteo Previous Runs endpoints; [`scripts/build_benchmark_summary.py`](scripts/build_benchmark_summary.py) renders the hold-out table.
+
 ### Fixed
 - **Licence:** Qwen2.5-VL-3B-Instruct is *Qwen Research (non-commercial)*, not Apache-2.0 (notebook 03 card, results JSON, Benchmarks Hub, playbook, `module3.html`). Module 4 GridFM datasets are Apache-2.0, not CC-BY-4.0.
 - **Broken links on GitHub Pages:** Benchmarks Hub CSV download buttons and the Module 4 README link pointed outside `docs/` (404); Module 3/4 notebook buttons now point to `blob/main/` instead of `blob/module1-local-gpu/`.

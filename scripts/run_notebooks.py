@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 NOTEBOOK_ORDER = [
     Path("module1_timeseries/01_demand_forecasting.ipynb"),
     Path("module1_timeseries/02_tsfm_benchmark_energy.ipynb"),
+    Path("module1_timeseries/02b_recent_holdout_solar.ipynb"),
     Path("module2_tabular/01_tabular_intro.ipynb"),
     Path("module2_tabular/02_tabular_fms_comparison.ipynb"),
     Path("module3_multimodal/01_encoder_decoder.ipynb"),
@@ -36,6 +37,8 @@ NOTEBOOK_ORDER = [
 DATA_ENDPOINTS = [
     ("OPSD Time Series", "https://data.open-power-system-data.org/time_series/2020-10-06/time_series_60min_singleindex.csv"),
     ("Open-Meteo Archive", "https://archive-api.open-meteo.com/v1/archive?latitude=46.95&longitude=7.45&start_date=2019-01-01&end_date=2019-01-01&hourly=temperature_2m"),
+    ("Open-Meteo Prev. Runs", "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.40&start_date=2026-06-01&end_date=2026-06-01&hourly=shortwave_radiation_previous_day2"),
+    ("Energy-Charts DE", "https://api.energy-charts.info/public_power?country=de&start=2026-06-01&end=2026-06-01"),
     ("Chicago Benchmarking", "https://data.cityofchicago.org/resource/xq83-jr8c.csv?$limit=1"),
     ("HF Blanchon EuroSAT", "https://huggingface.co/datasets/blanchon/EuroSAT_RGB/resolve/main/README.md"),
     ("HF GridFM OPF", "https://huggingface.co/gridfm/genco-opf-datakit/resolve/main/README.md"),
