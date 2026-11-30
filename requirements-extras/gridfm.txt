@@ -9,4 +9,5 @@ torch==2.11.0+cu128
 torchvision==0.26.0+cu128
 torch-scatter==2.1.2
 torch-geometric==2.8.1
+torchaudio==2.11.1         # required by gridfm-graphkit (imported, no audio ops used); tested version
 gridfm-graphkit==0.9.0.3   # also pulls gridfm-datakit==1.1.0

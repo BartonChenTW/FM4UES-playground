@@ -99,7 +99,7 @@
     <li><b>Prompts and settings were not cherry-picked on the test set.</b> CLIP accuracy moved 8 points with prompt wording. Choose settings on a validation split. <span class="muted">(Module 3)</span></li>
     <li><b>Runtime, memory and energy are reported.</b> Each notebook runs <code>fm4ues.profiler</code> (50 ms NVML GPU telemetry + offline CodeCarbon) and exports structured records to <code>benchmarks/results/</code>. A GPU made Module 1 forecasting ~7× faster, and half-precision <code>fp16</code> cut energy 2.5×. <span class="muted">(All)</span></li>
     <li><b>The licence fits your use.</b> TabPFN v2 is open; TabPFN 2.5+ is non-commercial. Check model and data licences before using them in consultancy work. <span class="muted">(Module 2)</span></li>
-    <li><b>Fast ≠ certified feasible.</b> Neural grid surrogates can enforce box bounds (<code>Vm, Pg</code> = 0% violations) yet still emit nonzero Kirchhoff mismatch (204.9 MW max on 118-bus OPF) or minor thermal overloads (0.84%). Use them to screen or warm-start, not replace an AC verifier. <span class="muted">(Module 4)</span></li>
+    <li><b>Fast ≠ certified feasible.</b> Neural grid surrogates can enforce box bounds (<code>Vm, Pg</code> = 0% violations) yet still emit nonzero Kirchhoff mismatch (204.9 MW max on 118-bus OPF, at the slack bus) or minor thermal overloads (0.84%). Use them to screen or warm-start, not replace an AC verifier. <span class="muted">(Module 4)</span></li>
   </ul>
 </section>
 
@@ -124,8 +124,8 @@
     <tr><td>BLIP base (captioning)</td><td class="num">224.0 M</td><td class="num">1,981</td><td class="num">0.97–1.42</td><td>GPU &lt;= 4 GB</td><td class="num">52.5–213 ms / img</td><td class="num">1.65–3.98 Wh</td><td>BSD-3-Clause</td><td>Everyday-photo domain; 0% JSON adherence</td></tr>
     <tr><td>SmolVLM-500M-Instruct (fp16)</td><td class="num">507.5 M</td><td class="num">1,020</td><td class="num">1.50</td><td>GPU &lt;= 4 GB</td><td class="num">2.05 s / roof</td><td class="num">55.2 Wh / 1k roofs</td><td>Apache-2.0</td><td>90% bare-roof PV hallucination; 76.7% EPC match</td></tr>
     <tr><td>Qwen2.5-VL-3B-Instruct (fp16)</td><td class="num">3,754.6 M</td><td class="num">7,521</td><td class="num">7.72</td><td>GPU 16–24 GB</td><td class="num">1.50 s / roof · 4.48 s / card</td><td class="num">53.6–131.7 Wh / 1k</td><td>Qwen Research (non-commercial)</td><td>100% EPC OCR exact; ~140–650× GPU energy of probes</td></tr>
-    <tr><td>GENCO Base (PF · 30/118-bus, b=32)</td><td class="num">20.1 M</td><td class="num">80.5</td><td class="num">0.13–0.27</td><td>GPU &lt;= 4 GB</td><td class="num">3.0–3.2 ms / solve</td><td class="num">0.05–0.10 Wh (166–359 J)</td><td>Apache-2.0</td><td>71–74 ms at batch=1; soft |ΔP| residuals</td></tr>
-    <tr><td>GENCO Base (OPF · 30/118-bus, b=32)</td><td class="num">20.1 M</td><td class="num">80.4</td><td class="num">0.13–0.27</td><td>GPU &lt;= 4 GB</td><td class="num">3.1–3.4 ms / solve</td><td class="num">0.05–0.10 Wh (172–367 J)</td><td>Apache-2.0</td><td>47.6× vs AC-OPF; soft Qg/thermal/PBE</td></tr>
+    <tr><td>GENCO Base (PF · 30/118-bus, b=32)</td><td class="num">20.1 M</td><td class="num">80.5</td><td class="num">0.13–0.29</td><td>GPU &lt;= 4 GB</td><td class="num">2.9–3.0 ms / solve (12–15 ms end-to-end)</td><td class="num">0.04–0.09 Wh (154–335 J)</td><td>Apache-2.0</td><td>71–74 ms at batch=1; soft |ΔP| residuals</td></tr>
+    <tr><td>GENCO Base (OPF · 30/118-bus, b=32)</td><td class="num">20.1 M</td><td class="num">80.4</td><td class="num">0.13–0.29</td><td>GPU &lt;= 4 GB</td><td class="num">2.8–3.0 ms / solve (13–14 ms end-to-end)</td><td class="num">0.04–0.09 Wh (146–329 J)</td><td>Apache-2.0</td><td>11× vs AC-OPF end-to-end (54× forward only); soft Qg/thermal/PBE</td></tr>
   </table></div>
   <p class="small muted">*During CPU-only sklearn runs, NVML measures workstation GPU idle draw (~25–55 W).</p>
 </section>
@@ -134,14 +134,14 @@
   <h2>Energy footprint &amp; energy ROI</h2>
   <p>
     Running all nine notebooks across the four modules consumes <b>0.71–6.28 Wh</b> of measured GPU electricity per notebook
-    (<b>25.72 Wh</b> NVML GPU total) and <b>2.11–39.47 Wh</b> including CodeCarbon's modeled CPU + RAM system estimate
-    (<b>106.25 Wh</b> total — about what a 100 W lightbulb uses in one hour).
+    (<b>26.29 Wh</b> NVML GPU total) and <b>2.11–39.47 Wh</b> including CodeCarbon's modeled CPU + RAM system estimate
+    (<b>109.28 Wh</b> total — about what a 100 W lightbulb uses in one hour).
     For energy system modellers, what matters is understanding what each number measures and how deployment choices scale:
   </p>
   <ul>
     <li><b>Measured vs. modeled vs. wall-socket.</b> NVML reads actual GPU power at 50 ms resolution, whereas on Windows CodeCarbon models CPU via TDP × load and RAM via a DIMM-count heuristic (~5 W per estimated DIMM, tapering above four DIMMs — 42 W on this 617 GB server). Neither includes PSU losses, cooling (PUE), or the upstream energy spent pretraining the foundation model once.</li>
     <li><b>Where you run matters more than minor model tweaks.</b> The exact same 2.27 Wh notebook emits <b>68 mg CO₂</b> on the Swiss grid (30 gCO₂/kWh), <b>521 mg</b> on the EU average (230 gCO₂/kWh), and <b>861 mg</b> on the US average (380 gCO₂/kWh) — over 12× variation from grid carbon intensity alone.</li>
-    <li><b>Three operational levers that save VRAM, time and Joules.</b> (1) <em>Half precision:</em> <code>fp16</code> cut Chronos-Bolt peak VRAM by 47% and GPU energy by 2.5× on Turing (use <code>bf16</code> on Ampere+). (2) <em>Batching:</em> forecasting 365 days in one batch amortises ~25–55 W idle GPU power across hundreds of forecasts, and batching 32 grids in Module 4 cut GENCO 118-bus OPF from 71.0 ms (3.16 J/solve) to 3.4 ms (0.37 J/solve). (3) <em>Frozen encoders:</em> extracting CLIP embeddings once (0.50 J/img) and fitting a CPU linear probe beats zero-shot by 41 points without running an autoregressive decoder (5.95 J/caption).</li>
+    <li><b>Three operational levers that save VRAM, time and Joules.</b> (1) <em>Half precision:</em> <code>fp16</code> cut Chronos-Bolt peak VRAM by 47% and GPU energy by 2.5× on Turing (use <code>bf16</code> on Ampere+). (2) <em>Batching:</em> forecasting 365 days in one batch amortises ~25–55 W idle GPU power across hundreds of forecasts, and batching 32 grids in Module 4 cut the GENCO 118-bus OPF forward pass from 70.9 ms (3.53 J/solve) to 3.0 ms (0.33 J/solve). (3) <em>Frozen encoders:</em> extracting CLIP embeddings once (0.50 J/img) and fitting a CPU linear probe beats zero-shot by 41 points without running an autoregressive decoder (5.95 J/caption).</li>
   </ul>
 </section>
 

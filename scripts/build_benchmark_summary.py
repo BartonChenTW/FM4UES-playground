@@ -223,21 +223,22 @@ def plot_pareto_figure(payloads: dict[str, dict[str, Any]]) -> None:
     grid_keys = ["GENCO Base (PF · 30-bus)", "GENCO Base (OPF · 30-bus)", "GENCO Base (PF · 118-bus)", "GENCO Base (OPF · 118-bus)"]
     g_short = ["PF-30", "OPF-30", "PF-118", "OPF-118"]
     xg = np.arange(len(grid_keys))
-    w = 0.24
-    ax_grid.bar(xg - w, [m4[k]["ac_solver_ms"] for k in grid_keys], width=w, color="#475569", label="Classical AC solver")
-    ax_grid.bar(xg, [m4[k]["genco_batch1_ms"] for k in grid_keys], width=w, color="#f59e0b", label="GENCO (batch=1)")
-    b32 = ax_grid.bar(xg + w, [m4[k]["genco_batch32_ms"] for k in grid_keys], width=w, color="#0d9488", label="GENCO (batch=32)")
+    w = 0.2
+    ax_grid.bar(xg - 1.5 * w, [m4[k]["ac_solver_ms"] for k in grid_keys], width=w, color="#475569", label="Classical AC solver")
+    ax_grid.bar(xg - 0.5 * w, [m4[k]["genco_e2e_b1_ms"] for k in grid_keys], width=w, color="#f59e0b", label="GENCO batch=1 (end-to-end)")
+    ax_grid.bar(xg + 0.5 * w, [m4[k]["genco_batch32_ms"] for k in grid_keys], width=w, color="#99f6e4", edgecolor="#0d9488", label="GENCO batch=32 (forward only)")
+    b32 = ax_grid.bar(xg + 1.5 * w, [m4[k]["genco_e2e_b32_ms"] for k in grid_keys], width=w, color="#0d9488", label="GENCO batch=32 (end-to-end)")
     for i, bar in enumerate(b32):
-        sp = m4[grid_keys[i]]["speedup_vs_ac_b32"]
+        sp = m4[grid_keys[i]]["speedup_vs_ac_e2e_b32"]
         ax_grid.text(bar.get_x() + bar.get_width() / 2, bar.get_height() * 1.18, f"{sp:.1f}x" if sp < 10 else f"{sp:.0f}x", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color="#0f766e")
     ax_grid.set_yscale("log")
     ax_grid.set_xticks(xg)
     ax_grid.set_xticklabels(g_short)
     ax_grid.set_ylabel("Solve time (ms / scenario, log scale)")
     ax_grid.set_title("D · GridFM / GENCO Solve Time & AC-OPF Speedup", fontweight="bold")
-    ax_grid.set_ylim(0.8, 360)
+    ax_grid.set_ylim(0.8, 4000)
     ax_grid.grid(axis="y", which="both", alpha=0.22)
-    ax_grid.legend(fontsize=8, loc="upper left")
+    ax_grid.legend(fontsize=7.5, loc="upper center", ncol=2, framealpha=0.95)
 
     plt.tight_layout()
     IMG_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -430,7 +431,8 @@ def render_benchmarks_html(
             f"<td class=\"num\">{_fmt(d.get('dc_opt_abs_gap_pct'), '.3f', '%')}</td>"
             f"<td class=\"num\">{_fmt(d.get('ac_solver_ms'), '.2f')}</td>"
             f"<td class=\"num\">{_fmt(d.get('genco_batch32_ms'), '.2f')} ({_fmt(d.get('speedup_vs_ac_b32'), '.1f', '×')})</td>"
-            f"<td class=\"num\">{_fmt(d.get('mj_per_solve_b32'), '.1f')}</td>"
+            f"<td class=\"num\">{_fmt(d.get('genco_e2e_b32_ms'), '.2f')} ({_fmt(d.get('speedup_vs_ac_e2e_b32'), '.1f', '×')})</td>"
+            f"<td class=\"num\">{_fmt(d.get('mj_per_solve_b32'), '.0f')} / {_fmt(d.get('mj_per_solve_e2e_b32'), '.0f')}</td>"
             "</tr>"
         )
 
@@ -466,6 +468,9 @@ def render_benchmarks_html(
         "</tr>"
     )
     gap_txt = _ratio_range_txt(*vlm_vs_probe_energy_ratio(payloads))
+    opf118 = m4["GENCO Base (OPF · 118-bus)"]
+    genco_e2e = float(opf118["speedup_vs_ac_e2e_b32"])
+    genco_fwd = float(opf118["speedup_vs_ac_b32"])
 
     return f"""<!doctype html>
 <html lang="en">
@@ -541,7 +546,7 @@ def render_benchmarks_html(
   <h2>Cross-module accuracy vs. energy &amp; latency Pareto frontiers</h2>
   <figure>
     <div class="frame"><img src="assets/img/benchmarks_pareto.png" alt="Four-panel cross-module Pareto chart covering Time-Series FMs, Tabular FMs vs GBDTs, Vision Probes vs VLMs, and GridFM GENCO solve speedups." loading="lazy"></div>
-    <figcaption>Synthesized directly from all {len(payloads)} executed notebooks: covariates matter more than zero-shot TSFM scaling (A), TabPFN v2 leads unseen buildings at 0.36 GB VRAM (B), frozen EO probes beat instruction VLMs on rooftop PV F1 at {gap_txt} lower GPU energy per image (C; probe energy measured on EuroSAT), and batched GENCO accelerates 118-bus AC-OPF 47.6× (D).</figcaption>
+    <figcaption>Synthesized directly from all {len(payloads)} executed notebooks: covariates matter more than zero-shot TSFM scaling (A), TabPFN v2 leads unseen buildings at 0.36 GB VRAM (B), frozen EO probes beat instruction VLMs on rooftop PV F1 at {gap_txt} lower GPU energy per image (C; probe energy measured on EuroSAT), and batched GENCO accelerates 118-bus AC-OPF {genco_e2e:.0f}× end-to-end, {genco_fwd:.0f}× counting the forward pass only (D).</figcaption>
   </figure>
 </section>
 
@@ -594,7 +599,7 @@ def render_benchmarks_html(
 <section id="grid">
   <h2>4 · GridFM / GENCO power-grid surrogates (IEEE 30-bus &amp; 118-bus contingencies)</h2>
   <div class="table-wrap"><table>
-    <tr><th>Benchmark</th><th class="num">N test</th><th class="num">Vm MAE (pu)</th><th class="num">Va MAE</th><th class="num">Mean |ΔP| (MW)</th><th class="num">GENCO |ΔC|</th><th class="num">DC |ΔC|</th><th class="num">AC Solver (ms)</th><th class="num">GENCO b=32 (Speedup)</th><th class="num">mJ / solve</th></tr>
+    <tr><th>Benchmark</th><th class="num">N test</th><th class="num">Vm MAE (pu)</th><th class="num">Va MAE</th><th class="num">Mean |ΔP| (MW)</th><th class="num">GENCO |ΔC|</th><th class="num">DC |ΔC|</th><th class="num">AC Solver (ms)</th><th class="num">GENCO b=32 forward (Speedup)</th><th class="num">GENCO b=32 end-to-end (Speedup)</th><th class="num">mJ / solve (fwd / E2E)</th></tr>
     {"".join(m4_rows)}
   </table></div>
 </section>

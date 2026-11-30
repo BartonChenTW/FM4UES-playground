@@ -103,43 +103,49 @@
   </p>
   <div class="table-wrap"><table>
     <tr><th>Benchmark</th><th class="num">Mean |ΔP| (MW)</th><th class="num">P95 |ΔP| (MW)</th><th class="num">Max |ΔP| (MW)</th><th class="num">Mean |ΔQ| (Mvar)</th><th class="num">N-1 |ΔP| (MW)</th><th class="num">Multi N-k |ΔP| (MW)</th><th class="num">Vm / Pg / θ Viol (%)</th><th class="num">Qg / Thermal Viol (%)</th></tr>
-    <tr><td>PF · IEEE 30-bus</td><td class="num">0.0040</td><td class="num">0.0131</td><td class="num">0.050</td><td class="num">0.0025</td><td class="num">0.0040</td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
-    <tr><td>OPF · IEEE 30-bus</td><td class="num">0.0061</td><td class="num">0.0206</td><td class="num">0.368</td><td class="num">0.0063</td><td class="num">0.0032</td><td class="num">0.0078</td><td class="num">0.0 / 0.0 / 0.0</td><td class="num">0.20 / 0.55</td></tr>
-    <tr><td>PF · IEEE 118-bus</td><td class="num">0.0883</td><td class="num">0.2817</td><td class="num">2.016</td><td class="num">0.0101</td><td class="num">0.0883</td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
-    <tr><td>OPF · IEEE 118-bus</td><td class="num">1.4738</td><td class="num">4.6520</td><td class="num"><b>204.912</b></td><td class="num">0.2833</td><td class="num">1.2053</td><td class="num">1.5188</td><td class="num">0.0 / 0.0 / 0.0</td><td class="num">0.07 / 0.84</td></tr>
+    <tr><td>PF · IEEE 30-bus</td><td class="num">0.0040</td><td class="num">0.0132</td><td class="num">0.050</td><td class="num">0.0025</td><td class="num">0.0040</td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
+    <tr><td>OPF · IEEE 30-bus</td><td class="num">0.0061</td><td class="num">0.0205</td><td class="num">0.368</td><td class="num">0.0063</td><td class="num">0.0032</td><td class="num">0.0078</td><td class="num">0.0 / 0.0 / 0.0</td><td class="num">0.20 / 0.55</td></tr>
+    <tr><td>PF · IEEE 118-bus</td><td class="num">0.0883</td><td class="num">0.2818</td><td class="num">2.016</td><td class="num">0.0101</td><td class="num">0.0883</td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
+    <tr><td>OPF · IEEE 118-bus</td><td class="num">1.4738</td><td class="num">4.6529</td><td class="num"><b>204.899</b></td><td class="num">0.2833</td><td class="num">1.2053</td><td class="num">1.5188</td><td class="num">0.0 / 0.0 / 0.0</td><td class="num">0.07 / 0.84</td></tr>
   </table></div>
   <div class="pitfall">
     <strong>Fast ≠ certified feasible</strong>
     In OPF, <code>bound_with_sigmoid</code> enforces voltage (<code>Vm</code>) and active generator (<code>Pg</code>) box limits by construction (0.00% violations, compared with 0.00% across all five checks on AC-OPF ground truth); branch angle-difference limits are not architecturally bounded but also showed 0.00% violations here. However, reactive limits (<code>Qg</code>: 0.07–0.20%), line thermal ratings (<code>rate_a</code>: 0.55–0.84%), and Kirchhoff balance remain soft: on IEEE 118-bus OPF, average |ΔP| rises to 1.47 MW and worst-case single-bus mismatch hits <b>204.9 MW</b>. Always keep an AC solver or feasibility verifier in the loop before committing switching or dispatch decisions.
   </div>
+  <p>
+    All checks cover <b>in-service equipment only</b>: the <code>gridfm</code> transforms remove out-of-service generators and outaged branches before inference (asserted in the notebook), and the <code>Qg</code> limits are summed over in-service units.
+  </p>
+  <p>
+    <b>Where the 204.9 MW sits.</b> The worst mismatch is on the <b>slack bus</b> (bus index 68, IEEE bus 69) in scenario 1427, a two-line outage. GENCO's slack generation there is close to the truth (736 vs 747 MW), so the mismatch comes from the predicted voltage angles (3.99° mean angle error in that scenario vs 1.50° overall), which imply flows the dispatch does not supply. It is systematic: the slack bus is 0.85% of nodes but 38% of the nodes with |ΔP| &gt; 10 MW (mean 19.6 MW vs 1.1–1.6 MW elsewhere), and 45 of 404 scenarios have a node above 50 MW. The slack bus balances the whole network, so angle errors add up there.
+  </p>
   <figure>
     <div class="frame"><img src="assets/img/m4_genco_results.png" alt="Four-panel GENCO benchmark chart: A) log-scale solve latency vs classical AC and DC solvers, B) nodal |ΔP| mismatch by line outage, C) 118-bus OPF predicted vs AC ground-truth dispatch cost, D) phase angle MAE vs linear DC approximation." loading="lazy"></div>
-    <figcaption>Summary across all 4 (task, grid) benchmarks: GENCO shines when batched on nonconvex 118-bus AC-OPF (47.6× speedup vs. classical AC, 1.54% cost gap vs. DC-OPF's 4.81%), whereas classical CPU Newton-Raphson remains faster for 30-bus Power Flow, even against batch=32 (0.4×).</figcaption>
+    <figcaption>Summary across all 4 (task, grid) benchmarks: GENCO shines when batched on nonconvex 118-bus AC-OPF (11× faster than classical AC end-to-end, 54× counting the forward pass only; 1.54% cost gap vs. DC-OPF's 4.81%), whereas classical CPU Newton-Raphson remains faster for Power Flow.</figcaption>
   </figure>
 </section>
 
 <section id="operations">
   <h2>4 · Batch=1 vs. batch=32 speedup, VRAM &amp; energy</h2>
   <p>
-    All four checkpoints share the same compact footprint (<b>20.07 M parameters</b>, <code>float32</code>, <b>80.4–80.5 MB</b> on disk) and comfortably fit inside a <code>GPU &lt;= 4 GB</code> budget (<b>0.128 GB</b> VRAM on 30-bus, <b>0.270 GB</b> on 118-bus). Latency depends critically on batching because 12 sparse message-passing layers incur fixed CUDA kernel-launch overhead at <code>batch=1</code> (~71–74 ms regardless of grid size):
+    All four checkpoints share the same compact footprint (<b>20.07 M parameters</b>, <code>float32</code>, <b>80.4–80.5 MB</b> on disk) and comfortably fit inside a <code>GPU &lt;= 4 GB</code> budget (<b>0.13 GB</b> VRAM on 30-bus, <b>0.29 GB</b> on 118-bus). Latency depends critically on batching because 12 sparse message-passing layers incur fixed CUDA kernel-launch overhead at <code>batch=1</code> (~71–74 ms regardless of grid size). GENCO is timed two ways: <b>forward only</b> (pre-built graphs → GPU → forward pass → host) and <b>end-to-end</b> (raw scenario tables → graph construction, normalisation and masking → collation → GPU → forward pass → host):
   </p>
   <div class="table-wrap"><table>
-    <tr><th>Benchmark</th><th class="num">Classical AC (ms)</th><th class="num">Classical DC (ms)</th><th class="num">GENCO b=1 (ms)</th><th class="num">GENCO b=32 (ms)</th><th class="num">Speedup vs AC (b=32)</th><th class="num">Peak VRAM (GB)</th><th class="num">GPU W (b=32)</th><th class="num">mJ / solve (b=32)</th></tr>
-    <tr><td>PF · IEEE 30-bus</td><td class="num">1.32</td><td class="num">0.45</td><td class="num">74.17</td><td class="num">3.043</td><td class="num">0.4×</td><td class="num">0.128</td><td class="num">54.5</td><td class="num">166.37</td></tr>
-    <tr><td>OPF · IEEE 30-bus</td><td class="num">33.57</td><td class="num">6.75</td><td class="num">71.48</td><td class="num">3.069</td><td class="num"><b>10.9×</b></td><td class="num">0.128</td><td class="num">55.8</td><td class="num">171.85</td></tr>
-    <tr><td>PF · IEEE 118-bus</td><td class="num">4.26</td><td class="num">1.40</td><td class="num">72.98</td><td class="num">3.186</td><td class="num"><b>1.3×</b></td><td class="num">0.270</td><td class="num">112.1</td><td class="num">358.99</td></tr>
-    <tr><td>OPF · IEEE 118-bus</td><td class="num">161.76</td><td class="num">42.44</td><td class="num">70.98</td><td class="num">3.400</td><td class="num"><b>47.6×</b></td><td class="num">0.270</td><td class="num">107.6</td><td class="num">366.86</td></tr>
+    <tr><th>Benchmark</th><th class="num">Classical AC (ms)</th><th class="num">Classical DC (ms)</th><th class="num">Fwd b=1 (ms)</th><th class="num">Fwd b=32 (ms)</th><th class="num">E2E b=1 (ms)</th><th class="num">E2E b=32 (ms)</th><th class="num">Speedup vs AC (fwd / E2E b=32)</th><th class="num">mJ / solve (fwd / E2E b=32)</th></tr>
+    <tr><td>PF · IEEE 30-bus</td><td class="num">1.32</td><td class="num">0.45</td><td class="num">73.52</td><td class="num">2.879</td><td class="num">82.31</td><td class="num">12.014</td><td class="num">0.5× / 0.1×</td><td class="num">154 / 350</td></tr>
+    <tr><td>OPF · IEEE 30-bus</td><td class="num">33.57</td><td class="num">6.75</td><td class="num">71.77</td><td class="num">2.755</td><td class="num">89.39</td><td class="num">12.897</td><td class="num"><b>12.2× / 2.6×</b></td><td class="num">146 / 373</td></tr>
+    <tr><td>PF · IEEE 118-bus</td><td class="num">4.26</td><td class="num">1.40</td><td class="num">70.67</td><td class="num">3.046</td><td class="num">99.16</td><td class="num">15.027</td><td class="num">1.4× / 0.3×</td><td class="num">335 / 792</td></tr>
+    <tr class="best"><td>OPF · IEEE 118-bus</td><td class="num">161.76</td><td class="num">42.44</td><td class="num">70.87</td><td class="num">2.996</td><td class="num">102.21</td><td class="num">14.460</td><td class="num"><b>54.0× / 11.2×</b></td><td class="num">329 / 740</td></tr>
   </table></div>
   <p>
-    <b>Caveat:</b> classical AC/DC times are the per-scenario runtimes stored in <code>runtime_data.parquet</code> by <code>gridfm-datakit</code> (dataset authors' hardware; solutions feasible to solver tolerance), whereas GENCO times are measured on this workstation's GPU and exclude graph construction and the AC feasibility check still required afterwards, so treat the speedups as indicative rather than like-for-like.
+    <b>Caveat:</b> classical AC/DC times are the per-scenario runtimes stored in <code>runtime_data.parquet</code> by <code>gridfm-datakit</code> (dataset authors' hardware; solutions feasible to solver tolerance), whereas GENCO times are measured on this workstation's GPU and exclude the AC feasibility check still required afterwards. Building and normalising each graph (~10 ms per scenario, plain <code>pandas</code>/PyTorch, not optimised) costs several times the batched forward pass, which is why the end-to-end speedup is about 5× smaller. GPU timings vary by about 10% between identical runs, so treat the speedups as indicative rather than like-for-like.
   </p>
   <p>
-    Batching 32 contingency scenarios cuts GPU energy per solve nearly 10× (from <b>3.16–3.39 J/solve</b> at <code>batch=1</code> down to <b>0.36–0.37 J/solve</b> at <code>batch=32</code> on 118-bus). End-to-end, executing all four benchmarks in the cached notebook consumed <b>0.783 Wh</b> of measured GPU electricity (80.1 s profiled, NVML 50 ms) or <b>3.868 Wh</b> whole-notebook system energy (117.6 s, CodeCarbon offline):
+    Batching 32 contingency scenarios cuts GPU energy per forward pass about 10× (from <b>3.47–3.53 J/solve</b> at <code>batch=1</code> to <b>0.33 J/solve</b> at <code>batch=32</code> on 118-bus; 0.74–0.79 J/solve end-to-end, GPU only, so the CPU work of graph construction is not included). Running all four benchmarks in the cached notebook consumed <b>1.359 Wh</b> of measured GPU electricity (140.7 s profiled, NVML 50 ms) or <b>6.900 Wh</b> whole-notebook system energy (179.0 s, CodeCarbon offline):
   </p>
   <div class="table-wrap"><table>
     <tr><th>Telemetry Scope</th><th class="num">Duration (s)</th><th class="num">GPU (Wh)</th><th class="num">CPU + RAM (Wh, modeled)</th><th class="num">Total (Wh)</th><th class="num">CO₂ CH 30 g/kWh (mg)</th><th class="num">CO₂ EU 230 g/kWh (mg)</th><th class="num">CO₂ US 380 g/kWh (mg)</th></tr>
-    <tr><td>Profiled steps (GPU only, NVML 50 ms)</td><td class="num">80.1</td><td class="num">0.7832</td><td class="num">–</td><td class="num">0.7832</td><td class="num">23.50</td><td class="num">180.14</td><td class="num">297.62</td></tr>
-    <tr><td>Whole notebook (CodeCarbon offline)</td><td class="num">117.6</td><td class="num">0.9261</td><td class="num">2.9416</td><td class="num">3.8677</td><td class="num">116.03</td><td class="num">889.57</td><td class="num">1,469.72</td></tr>
+    <tr><td>Profiled steps (GPU only, NVML 50 ms)</td><td class="num">140.7</td><td class="num">1.3587</td><td class="num">–</td><td class="num">1.3587</td><td class="num">40.76</td><td class="num">312.50</td><td class="num">516.30</td></tr>
+    <tr><td>Whole notebook (CodeCarbon offline)</td><td class="num">179.0</td><td class="num">1.3702</td><td class="num">5.5297</td><td class="num">6.9000</td><td class="num">207.00</td><td class="num">1,586.99</td><td class="num">2,621.99</td></tr>
   </table></div>
 </section>
 
@@ -148,9 +154,9 @@
   <div class="table-wrap"><table>
     <tr><th>Use case</th><th>Fit</th><th>Recommended workflow</th></tr>
     <tr><td><b>Single tiny PF solves (&lt;= 50 buses)</b></td><td>Not needed</td><td>Classical CPU Newton-Raphson solves in ~1 ms without GPU launch overhead or residual error.</td></tr>
-    <tr><td><b>N-1 / N-k contingency screening (100+ scenarios)</b></td><td><b>Strong</b></td><td>Batch 32+ contingencies through GENCO OPF (~3.4 ms &amp; 0.37 J/solve on 118-bus) to rank critical outages before running exact AC-OPF on top candidates.</td></tr>
+    <tr><td><b>N-1 / N-k contingency screening (100+ scenarios)</b></td><td><b>Strong</b></td><td>Batch 32+ contingencies through GENCO OPF (~3 ms forward / ~15 ms end-to-end per scenario on 118-bus) to rank critical outages before running exact AC-OPF on top candidates.</td></tr>
     <tr><td><b>AC-OPF warm starting</b></td><td><b>Strong</b></td><td>Predict near-optimal <code>Vm, Va, Pg</code> (<code>Vm</code>/<code>Pg</code> inside hard box bounds, ~1.5% cost gap) as a starting point for interior-point AC-OPF solvers such as IPOPT; the warm-start speedup itself is not measured in this notebook.</td></tr>
-    <tr><td><b>Zero-tolerance dispatch sign-off</b></td><td>Do not use alone</td><td>Soft power-balance residuals can spike (204.9 MW max observed on 118-bus); always certify final schedules with a full AC power-flow/OPF check.</td></tr>
+    <tr><td><b>Zero-tolerance dispatch sign-off</b></td><td>Do not use alone</td><td>Soft power-balance residuals can spike (204.9 MW max observed on 118-bus, at the slack bus); always certify final schedules with a full AC power-flow/OPF check.</td></tr>
   </table></div>
 </section>
 
