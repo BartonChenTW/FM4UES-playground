@@ -26,6 +26,8 @@ NOTEBOOK_ORDER = [
     Path("module1_timeseries/01_demand_forecasting.ipynb"),
     Path("module1_timeseries/02_tsfm_benchmark_energy.ipynb"),
     Path("module1_timeseries/02b_recent_holdout_solar.ipynb"),
+    Path("module1_timeseries/03_single_building_benchmark.ipynb"),
+    Path("module1_timeseries/04_multicarrier_hub_dispatch.ipynb"),
     Path("module2_tabular/01_tabular_intro.ipynb"),
     Path("module2_tabular/02_tabular_fms_comparison.ipynb"),
     Path("module3_multimodal/01_encoder_decoder.ipynb"),

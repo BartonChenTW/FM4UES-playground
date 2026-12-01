@@ -17,6 +17,12 @@
    - Tests on **1 June – 26 November 2026**, after every model's release, with data from [Energy-Charts](https://energy-charts.info) (Fraunhofer ISE).
    - Issues each forecast at **12:00 UTC the day before** (12–35 h ahead) and compares **no weather**, **archived weather forecasts** (Open-Meteo Previous Runs API) and **measured weather** (upper bound).
    - Capacity-scales the trained baselines so a fast-growing PV fleet does not handicap them, and compares the ranking with the 2019 results.
+4. **[`03_single_building_benchmark.ipynb`](03_single_building_benchmark.ipynb)** — single-building electricity benchmark (`OPSD Household Data`, Konstanz):
+   - Evaluates 3 contrasting single buildings (`Residential5`, `Residential4`, `Industrial1`) across all **365 days** (`2016-10-01` to `2017-09-30`) using `Last week`, `Ridge`, `LightGBM`, `Chronos-Bolt`, `Chronos-2` (univariate, measured weather, and AR(1) noisy NWP sensitivity), `TimesFM 2.5`, and `TiRex`.
+   - Tests how zero-shot error and weather gains scale down from national aggregates (`~4%`) to single buildings (`11–42%`).
+5. **[`04_multicarrier_hub_dispatch.ipynb`](04_multicarrier_hub_dispatch.ipynb)** — multi-carrier district energy hub dispatch chain (`OPSD DE_KN_residential1` ×50 + HiGHS two-stage LP):
+   - Chains day-ahead forecasts of electricity load, heat-pump-derived thermal demand, and rooftop PV (`365 days`, `2016-03-12` to `2017-03-11`) through a rolling two-stage hub LP (heat pump, backup gas boiler, battery, thermal tank).
+   - Isolates **cross-carrier error spillover** (heat-only vs. electricity/PV-only forecast error) and **storage buffering**.
 
 ## Data
 
@@ -107,3 +113,33 @@ Zero-shot univariate FMs beat LightGBM on smooth national load (yearly MAE), but
 - **The 2019 ranking holds on unseen data:** relative to LightGBM, the univariate FMs sit at 1.6–1.9× in 2019 and 1.6–1.8× in 2026; Chronos-2 + weather moves from 0.80× to 0.88×. No sign of a large pretraining advantage in 2019.
 - **Fleet growth breaks unscaled trained models:** without capacity scaling LightGBM under-forecasts total energy by 17.9% (20.0% nMAE). Divide by installed capacity (or a proxy) before training.
 - Single run, 179 days: differences below about one point should not be over-read. Run: `1.8 Wh` NVML GPU / `16.3 Wh` CodeCarbon offline (`176 s`).
+
+## Single-building electricity benchmark (`03_single_building_benchmark.ipynb`, 365 days, `2016-10`–`2017-09`)
+
+| Model | Residential5 nMAE (%) / Peak MAE (kW) | Residential4 nMAE (%) / Peak MAE (kW) | Industrial1 nMAE (%) / Peak MAE (kW) | Res5 / Res4 / Ind1 CRPS (kW) |
+| :--- | ---: | ---: | ---: | ---: |
+| Last week | 59.7 / **0.604** | 54.5 / **1.119** | 17.6 / 13.57 | – |
+| Ridge (+ weather & lags) | 46.1 / 0.620 | 42.2 / 1.203 | 18.8 / 11.95 | – |
+| LightGBM (+ weather & lags) | 43.4 / 0.636 | 38.5 / 1.477 | 18.8 / 11.24 | 0.094 / 0.145 / 4.31 |
+| TimesFM 2.5 (200M) | 41.6 / 0.653 | 37.3 / 1.180 | 11.9 / 7.71 | 0.089 / 0.132 / 2.67 |
+| TiRex (35M xLSTM) | 41.4 / 0.657 | 36.1 / 1.135 | 12.0 / 8.83 | 0.087 / 0.126 / 2.69 |
+| Chronos-Bolt (base) | 41.3 / 0.655 | 36.2 / 1.151 | 11.8 / 7.47 | 0.088 / 0.126 / 2.64 |
+| Chronos-2 (univariate) | **41.1** / 0.639 | 36.1 / 1.153 | 11.6 / 7.56 | **0.087** / 0.125 / 2.61 |
+| **Chronos-2 + weather** | 41.4 / 0.652 | **35.5** / 1.179 | **11.4** / **6.81** | **0.087** / **0.122** / **2.56** |
+| Chronos-2 + noisy weather | 41.5 / 0.652 | 35.9 / 1.159 | 11.5 / 6.82 | 0.088 / 0.124 / 2.60 |
+
+Zooming from Swiss national load (`3.8–4.2%` nMAE) to individual meters multiplies normalised error ~3× on `Industrial1` (`11.4–12.0%`) and ~9–11× on single dwellings (`Residential4` `35.5–37.3%`, `Residential5` `41.1–41.6%`). On single dwellings, median FM forecasts slightly trail `Last week` on Peak-5% MAE, and weather covariates add zero lift without electric heating (`Residential5`). Run: `3.66 Wh` NVML GPU (`13,162 J`, `76.7 s`) / `5.42 Wh` CodeCarbon offline (`82.8 s`).
+
+## Multi-carrier energy hub dispatch (`04_multicarrier_hub_dispatch.ipynb`, 50 dwellings, 365 days)
+
+| Model | Elec / Heat / PV MAE (kW) | Total Cost (EUR/yr) | Regret vs Oracle (EUR/yr) | RT Imbalance (MWh) | Gas / HP Heat (MWh_th) | No-Storage Regret (EUR/yr) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Oracle (perfect foresight)** | 0 / 0 / 0 | **32,706** | **0** | 0.0 | 104.5 / 622.4 | 0 (cost 42,176) |
+| **LightGBM (+ weather & lags)** | 8.73 / 28.69 / **19.28** | **50,973** | **+18,267** (+55.9%) | 140.7 | 194.7 / 527.3 | +27,398 |
+| Chronos-2 + weather | 8.21 / **27.39** / 19.97 | 53,931 | +21,225 (+64.9%) | **137.9** | 242.4 / 477.2 | +30,392 |
+| Chronos-Bolt (base) | 8.28 / 29.09 / 24.19 | 58,280 | +25,574 (+78.2%) | 173.6 | 259.1 / 459.9 | +35,357 |
+| Chronos-2 (univariate) | **8.15** / 28.29 / 26.21 | 62,091 | +29,385 (+89.8%) | 189.8 | 268.3 / 449.7 | +38,873 |
+| Last week | 12.16 / 39.90 / 31.71 | 63,362 | +30,656 (+93.7%) | 253.2 | 203.7 / 517.0 | +43,887 |
+
+- **Accuracy–cost split across carriers:** `Chronos-2 + weather` produces slightly less total real-time imbalance (`137.9` vs. `140.7 MWh/yr`) and lower electricity and heat MAE than `LightGBM`, yet costs **`+2,958 EUR/yr` more** because `LightGBM`'s slightly better PV timing (`19.28` vs. `19.97 kW`) shifts less winter heating from the heat pump onto the backup gas boiler (`194.7` vs. `242.4 MWh_th`).
+- **Cross-carrier spillover & storage buffering:** Heat-forecast errors alone cause **`3,158 EUR/yr`** of hub regret for `Chronos-2 + weather` (`14.5%` of component sum; `3,305 EUR/yr` for `LightGBM`) by mis-scheduling heat-pump electricity draw, and adding a `250 kWh` battery + `600 kWh_th` thermal tank absorbs **`24.4–33.3%`** of total forecast-error regret (`30.2%` for `Chronos-2 + weather`). Run: `1.88 Wh` NVML GPU (`6,783 J`, `140.2 s`) / `4.61 Wh` CodeCarbon offline (`145.5 s`).
